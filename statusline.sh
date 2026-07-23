@@ -37,6 +37,12 @@ jqf() {
 	echo "$input" | jq -r "$1 // $2" 2>/dev/null || echo "$2"
 }
 
+jqn() {
+	# raw jq lookup, no fallback — prints the literal string "null" if
+	# the field is null/absent, so callers can tell "0" from "not known yet"
+	echo "$input" | jq -r "$1" 2>/dev/null || echo "null"
+}
+
 bar() {
 	# bar <pct> <width> -> filled/empty block string (no colour)
 	local pct=$1 width=$2 filled empty
@@ -80,8 +86,9 @@ DIR=$(jqf '.workspace.current_dir' '""')
 DIRNAME="${DIR##*/}"
 [ -z "$DIRNAME" ] && DIRNAME="~"
 
-PCT=$(jqf '.context_window.used_percentage' '0' | cut -d. -f1)
-[ -z "$PCT" ] && PCT=0
+PCT_RAW=$(jqn '.context_window.used_percentage')
+PCT=$(echo "$PCT_RAW" | cut -d. -f1)
+[ "$PCT_RAW" = "null" ] && PCT=0
 TOKENS_IN=$(jqf '.context_window.total_input_tokens' '0')
 CTX_SIZE=$(jqf '.context_window.context_window_size' '200000')
 
@@ -103,14 +110,18 @@ if [ "$SHOW_GIT" = "1" ] && git -C "$DIR" rev-parse --git-dir > /dev/null 2>&1; 
 fi
 
 # ---- line 2: context bar + tokens + cost ----
-CTX_COLOUR=$(colour_for_pct "$PCT")
-CTX_BAR=$(bar "$PCT" "$BAR_WIDTH")
+if [ "$PCT_RAW" = "null" ]; then
+	LINE2="${GREY}context: warming up…${RESET}"
+else
+	CTX_COLOUR=$(colour_for_pct "$PCT")
+	CTX_BAR=$(bar "$PCT" "$BAR_WIDTH")
 
-# Human-readable token count, e.g. 15.5k
-TOKENS_H=$(awk -v t="$TOKENS_IN" 'BEGIN { printf "%.1fk", t/1000 }')
-CTX_SIZE_H=$(awk -v t="$CTX_SIZE" 'BEGIN { printf "%.0fk", t/1000 }')
+	# Human-readable token count, e.g. 15.5k
+	TOKENS_H=$(awk -v t="$TOKENS_IN" 'BEGIN { printf "%.1fk", t/1000 }')
+	CTX_SIZE_H=$(awk -v t="$CTX_SIZE" 'BEGIN { printf "%.0fk", t/1000 }')
 
-LINE2="${CTX_COLOUR}${CTX_BAR}${RESET} ${PCT}% (${TOKENS_H}/${CTX_SIZE_H})"
+	LINE2="${CTX_COLOUR}${CTX_BAR}${RESET} ${PCT}% (${TOKENS_H}/${CTX_SIZE_H})"
+fi
 
 if [ "$SHOW_COST" = "1" ]; then
 	COST_FMT=$(awk -v c="$COST" 'BEGIN { printf "$%.2f", c }')
@@ -152,6 +163,8 @@ if [ "$SHOW_RATE_LIMITS" = "1" ]; then
 				LINE3="${LINE3} ${GREY}|${RESET} ${p}"
 			fi
 		done
+	else
+		LINE3="${GREY}usage limits: warming up…${RESET}"
 	fi
 fi
 

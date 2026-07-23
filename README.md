@@ -92,6 +92,17 @@ that JSON with `jq` and prints a formatted status line back to stdout, which
 Claude Code then displays. Full schema:
 https://code.claude.com/docs/en/statusline
 
+### "warming up…"
+
+Context and rate-limit figures aren't known until Claude Code's first API
+response of the session completes — this is a Claude Code limitation, not
+something a script can fetch sooner. Until then, this script shows
+`warming up…` rather than a misleading `0%` (which would look like a fresh,
+untouched quota). It resolves itself after your first message. If your plan
+doesn't expose rate limits at all (e.g. pay-as-you-go API usage rather than
+Pro/Max), set `CC_SHOW_RATE_LIMITS=0` to hide that line permanently instead
+of seeing "warming up…" indefinitely.
+
 ## License
 
 CC BY-NC-SA 4.0 — see [LICENSE](LICENSE).
