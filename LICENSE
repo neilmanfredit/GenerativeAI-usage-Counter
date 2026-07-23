@@ -1,0 +1,25 @@
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)
+
+Copyright (c) 2026 Neil Manfred
+
+This work is licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+International License. To view a copy of this license, visit:
+
+    https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+Summary — you are free to:
+  - Share:   copy and redistribute the material in any medium or format
+  - Adapt:   remix, transform, and build upon the material
+
+Under the following terms:
+  - Attribution:   You must give appropriate credit, provide a link to the licence,
+                   and indicate if changes were made.
+  - NonCommercial: You may not use the material for commercial purposes.
+  - ShareAlike:    If you remix, transform, or build upon the material, you must
+                   distribute your contributions under the same licence as the original.
+
+No additional restrictions — you may not apply legal terms or technological measures
+that legally restrict others from doing anything the licence permits.
+
+This is a human-readable summary of (and not a substitute for) the full licence text,
+available at the URL above.
