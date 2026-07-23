@@ -37,7 +37,10 @@ green/yellow/red depending on usage.)
 ## Requirements
 
 - `bash`
-- `jq` — `sudo pacman -S jq` on Arch, `apt install jq` on Debian/Ubuntu
+- `jq` — `install.sh` checks for this and offers to install it for you via
+  `pacman`, `apt`, `dnf`, or `brew` (whichever it detects), so you usually
+  don't need to do anything. To install it yourself: `sudo pacman -S jq` on
+  Arch, `apt install jq` on Debian/Ubuntu.
 - Claude Code v2.1.90 or later (for `rate_limits` and `context_window` fields
   in the statusline payload — check `claude --version`)
 
