@@ -29,4 +29,10 @@ if [ -f "$SCRIPT_DEST" ]; then
 	echo "Removed $SCRIPT_DEST"
 fi
 
+PYTHON_DEST="$CLAUDE_DIR/statusline.py"
+if [ -f "$PYTHON_DEST" ]; then
+	rm -f "$PYTHON_DEST"
+	echo "Removed $PYTHON_DEST"
+fi
+
 echo "Done. Restart Claude Code to apply."

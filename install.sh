@@ -11,6 +11,8 @@ CLAUDE_DIR="${CLAUDE_DIR:-$HOME/.claude}"
 SETTINGS_FILE="$CLAUDE_DIR/settings.json"
 SCRIPT_SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/statusline.sh"
 SCRIPT_DEST="$CLAUDE_DIR/konsole-claude-counter.sh"
+PYTHON_SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/statusline.py"
+PYTHON_DEST="$CLAUDE_DIR/statusline.py"
 
 # ---- prerequisite checks -----------------------------------------
 
@@ -82,7 +84,11 @@ fi
 mkdir -p "$CLAUDE_DIR"
 cp "$SCRIPT_SRC" "$SCRIPT_DEST"
 chmod +x "$SCRIPT_DEST"
-echo "Installed script -> $SCRIPT_DEST"
+echo "Installed wrapper -> $SCRIPT_DEST"
+
+cp "$PYTHON_SRC" "$PYTHON_DEST"
+chmod +x "$PYTHON_DEST"
+echo "Installed backend -> $PYTHON_DEST"
 
 if [ -f "$SETTINGS_FILE" ]; then
 	cp "$SETTINGS_FILE" "${SETTINGS_FILE}.bak.$(date +%s)"

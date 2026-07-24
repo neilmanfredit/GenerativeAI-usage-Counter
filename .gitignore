@@ -2,3 +2,6 @@
 *.bak.*
 .DS_Store
 *.swp
+
+.gemini/
+gha-creds-*.json
