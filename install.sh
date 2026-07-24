@@ -3,7 +3,7 @@
 #
 # Unified installer for Claude Code statusline and Gemini CLI custom branding.
 # Merges the statusLine entry into ~/.claude/settings.json, registers
-# the Fredian Shield corporate theme in ~/.gemini/settings.json, and
+# the custom corporate theme in ~/.gemini/settings.json, and
 # sets up a local CLI utility `cognitive-report`. Takes backups first.
 
 set -euo pipefail
@@ -139,15 +139,15 @@ if [ "$HAS_GEMINI" -eq 1 ]; then
 	chmod +x "$GEMINI_PYTHON_DEST"
 	echo "  • Installed Gemini backend -> $GEMINI_PYTHON_DEST"
 
-	# Register the FredianShield theme inside settings.json
+	# Register the Corporate theme inside settings.json
 	if [ -f "$GEMINI_SETTINGS" ]; then
 		cp "$GEMINI_SETTINGS" "${GEMINI_SETTINGS}.bak.$(date +%s)"
 		echo "  • Backed up existing Gemini settings.json"
 		TMP=$(mktemp)
 		jq --arg cmd "$GEMINI_PYTHON_DEST" '
-			.ui.theme = "FredianShield" |
-			.ui.customThemes.FredianShield = {
-				"name": "FredianShield",
+			.ui.theme = "Corporate" |
+			.ui.customThemes.Corporate = {
+				"name": "Corporate",
 				"type": "custom",
 				"background": { "primary": "#0d1b3e" },
 				"text": { "primary": "#ffffff", "secondary": "#4a5568", "accent": "#c8a82c" },
@@ -186,10 +186,10 @@ if [ "$HAS_GEMINI" -eq 1 ]; then
 		jq -n --arg cmd "$GEMINI_PYTHON_DEST" '
 			{
 				"ui": {
-					"theme": "FredianShield",
+					"theme": "Corporate",
 					"customThemes": {
-						"FredianShield": {
-							"name": "FredianShield",
+						"Corporate": {
+							"name": "Corporate",
 							"type": "custom",
 							"background": { "primary": "#0d1b3e" },
 							"text": { "primary": "#ffffff", "secondary": "#4a5568", "accent": "#c8a82c" },
@@ -229,7 +229,7 @@ if [ "$HAS_GEMINI" -eq 1 ]; then
 			}
 		' > "$GEMINI_SETTINGS"
 	fi
-	echo "  • Updated $GEMINI_SETTINGS with FredianShield brand theme and SessionStart hook"
+	echo "  • Updated $GEMINI_SETTINGS with Corporate brand theme and SessionStart hook"
 fi
 
 # ---- Local Command Line Utility ----------------------------------
@@ -264,7 +264,7 @@ if [ "$HAS_CLAUDE" -eq 1 ]; then
 	echo "• Claude Code: Launch or restart a session ('claude') to see the statusline."
 fi
 if [ "$HAS_GEMINI" -eq 1 ]; then
-	echo "• Gemini CLI: The Fredian Shield corporate style is now configured as your default theme."
+	echo "• Gemini CLI: The custom corporate style is now configured as your default theme."
 fi
 if [ -f "$LOCAL_BIN_DIR/cognitive-report" ]; then
 	echo "• Standalone report: Run 'cognitive-report' to generate your corporate dashboard from any directory."

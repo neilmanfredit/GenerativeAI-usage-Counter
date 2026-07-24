@@ -48,19 +48,19 @@ fi
 if [ -f "$GEMINI_SETTINGS" ]; then
 	cp "$GEMINI_SETTINGS" "${GEMINI_SETTINGS}.bak.$(date +%s)"
 	TMP=$(mktemp)
-	# Delete custom theme and reset theme to classic/auto if it is FredianShield
+	# Delete custom theme and reset theme to classic/auto if it is Corporate
 	# Also delete the SessionStart hook if configured
 	jq '
-		del(.ui.customThemes.FredianShield) |
+		del(.ui.customThemes.Corporate) |
 		if .ui.customThemes == {} then del(.ui.customThemes) else . end |
-		if .ui.theme == "FredianShield" then .ui.theme = "classic" else . end |
+		if .ui.theme == "Corporate" then .ui.theme = "classic" else . end |
 		if .ui == {} then del(.ui) else . end |
 		del(.hooks.SessionStart) |
 		del(.hooks.AfterAgent) |
 		if .hooks == {} then del(.hooks) else . end
 	' "$GEMINI_SETTINGS" > "$TMP"
 	mv "$TMP" "$GEMINI_SETTINGS"
-	echo "Removed FredianShield theme, SessionStart, and AfterAgent hooks from $GEMINI_SETTINGS (backup taken)"
+	echo "Removed Corporate theme, SessionStart, and AfterAgent hooks from $GEMINI_SETTINGS (backup taken)"
 fi
 
 if [ -f "$GEMINI_PYTHON_DEST" ]; then

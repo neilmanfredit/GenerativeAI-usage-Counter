@@ -4,7 +4,7 @@ A unified, lightweight usage and counter statusline engine for both **Claude Cod
 
 This utility serves three distinct functions:
 1. **Live statusLine Mode:** Hooks directly into Claude Code's native `statusLine` command interface to show real-time context window usage, branch git changes, session cost, and 5h/7d rate-limits in your terminal.
-2. **Branded Gemini CLI theme:** Sets up a professional, board-ready corporate theme matching the Fredian Shield design standards (`#0d1b3e` and `#c8a82c`) in your Gemini CLI workspace settings.
+2. **Branded Gemini CLI theme:** Sets up a professional, board-ready corporate theme matching the custom design standards (`#0d1b3e` and `#c8a82c`) in your Gemini CLI workspace settings.
 3. **Standalone Executive Report:** A command-line dashboard (`cognitive-report`) that recursively aggregates logs across both toolsets (`~/.claude/` and `~/.gemini/`) using Python's `pathlib` for multi-architecture compatibility (Linux, macOS, and Windows) to produce an executive allocation report.
 
 ---
@@ -14,7 +14,7 @@ This utility serves three distinct functions:
 - **Unified Resource Tracking:** Parses and de-duplicates transaction turns for both Claude Code (JSONL project logs) and Gemini CLI (JSON/JSONL logs).
 - **Executive Cognitive Reports:** Detailed summary of active sessions, total token volumes (input, output, cache-write, cache-read), and estimated costs for each platform.
 - **Project Allocation Analysis:** Breakdowns of your resource consumption sorted by filesystem directory and AI tool.
-- **Corporate Styling (Gemini CLI):** Registers the custom `FredianShield` theme in `~/.gemini/settings.json`, applying corporate navy and gold accents to your Gemini terminal.
+- **Corporate Styling (Gemini CLI):** Registers the custom `Corporate` theme in `~/.gemini/settings.json`, applying corporate navy and gold accents to your Gemini terminal.
 - **Interactive Claude Statusline:**
   - Progress bar showing context window fill rates with adaptive green/yellow/red colour-coding.
   - Rate-limit indicators with remaining time countdowns.
@@ -49,14 +49,14 @@ npm install -g @google/gemini-cli
 
 Clone this repository and run the automated installer:
 ```bash
-git clone git@github.com:neilmanfredit/konsole-claude-counter.git
+git clone git@github.com:your-username/konsole-claude-counter.git
 cd konsole-claude-counter
 ./install.sh
 ```
 
 *This installer automatically detects which tools are available:*
 - **For Claude Code:** Copies `statusline.sh` (the wrapper) and `statusline.py` (the statistics backend) into `~/.claude/` and registers the command inside `~/.claude/settings.json` safely after taking a backup.
-- **For Gemini CLI:** Copies `statusline.py` into `~/.gemini/` and registers the elegant `FredianShield` corporate theme inside `~/.gemini/settings.json` safely after taking a backup.
+- **For Gemini CLI:** Copies `statusline.py` into `~/.gemini/` and registers the elegant `Corporate` corporate theme inside `~/.gemini/settings.json` safely after taking a backup.
 - **CLI Command Shortcut:** Places a convenient executable `cognitive-report` in `~/.local/bin/` so you can generate your corporate dashboard instantly from any directory.
 
 ---
@@ -68,7 +68,7 @@ Run the unified command from any directory:
 ```bash
 cognitive-report
 ```
-*Outputs a beautifully formatted corporate report matching the Fredian Shield design standards, complete with a project-by-project cost breakdown.*
+*Outputs a beautifully formatted corporate report matching the custom design standards, complete with a project-by-project cost breakdown.*
 
 ### Real-Time statusLine (Claude Code)
 The statusline loads automatically every time you launch Claude Code:
