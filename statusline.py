@@ -2,7 +2,7 @@
 # konsole-claude-counter — statusline.py
 #
 # A unified Claude Code and Gemini CLI session and token usage counter.
-# Built for Fredian Shield & Neil Manfred. Uses Python's pathlib module
+# A unified Claude Code and Gemini CLI session and token usage counter. Uses Python's pathlib module
 # for multi-architecture compatibility across Linux, macOS, and Windows.
 #
 # Dual-purpose:
@@ -401,8 +401,8 @@ def get_claude_status_from_log(log_path, cwd):
     except Exception as e:
         return f"{GREY}statusline: error parsing Claude log ({str(e)}){RESET}"
 
-def get_latest_session_for_cwd(cwd):
-    """Finds the most recently modified active session log file for the cwd."""
+def get_latest_session_for_cwd(cwd, exclude_path=None):
+    """Finds the most recently modified active session log file for the cwd, optionally excluding a path."""
     claude_dir = Path(os.environ.get("CLAUDE_DIR", Path.home() / ".claude"))
     gemini_dir = Path(os.environ.get("GEMINI_CLI_HOME", Path.home() / ".gemini"))
     cwd_path = Path(cwd).resolve()
@@ -414,6 +414,8 @@ def get_latest_session_for_cwd(cwd):
     # 1. Scan Claude sessions
     if claude_dir.exists():
         for path in claude_dir.glob("projects/**/*.jsonl"):
+            if exclude_path and path.resolve() == Path(exclude_path).resolve():
+                continue
             project_path = ""
             try:
                 with open(path, "r", encoding="utf-8") as f:
@@ -458,6 +460,8 @@ def get_latest_session_for_cwd(cwd):
     if gemini_dir.exists():
         gemini_session_paths = list(gemini_dir.rglob("session-*.jsonl")) + list(gemini_dir.rglob("session-*.json"))
         for path in gemini_session_paths:
+            if exclude_path and path.resolve() == Path(exclude_path).resolve():
+                continue
             project_short_name = ""
             if len(path.parents) >= 3 and path.parents[1].name == "chats":
                 project_short_name = path.parents[2].name
@@ -671,8 +675,8 @@ def run_standalone():
         total_gemini_cached += m["gemini_cached"]
         total_gemini_cost += m["gemini_cost"]
 
-    # Render Executive Report matching Neil Manfred's Fredian Shield style
-    print_header("FREDIAN SHIELD AI COGNITIVE REPORT")
+    # Render Executive AI Cognitive Resource Report
+    print_header("AI COGNITIVE RESOURCE REPORT")
     print(f"{GREY}Report Date: {time.strftime('%A, %d %B %Y')} — UK System Standard{RESET}\n")
 
     print(f"{GOLD}{BOLD}┌── CLAUDE CODE RESOURCES ──────────────────────────────────────────────┐{RESET}")
@@ -757,9 +761,11 @@ def main():
             status_text = ""
             if transcript_path:
                 status_text = get_gemini_status_from_transcript(transcript_path, cwd)
-            else:
-                # Try finding the latest session for the current directory
-                latest_file, tool = get_latest_session_for_cwd(cwd)
+            
+            # Fallback if no turns are present in the current transcript (e.g. on SessionStart)
+            if not status_text or "warming up…" in status_text:
+                # Try finding the latest session for the current directory, excluding the current empty transcript
+                latest_file, tool = get_latest_session_for_cwd(cwd, exclude_path=transcript_path)
                 if latest_file and tool == "gemini":
                     status_text = get_gemini_status_from_transcript(latest_file, cwd)
                 else:
