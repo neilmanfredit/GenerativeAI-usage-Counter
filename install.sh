@@ -144,7 +144,7 @@ if [ "$HAS_GEMINI" -eq 1 ]; then
 		cp "$GEMINI_SETTINGS" "${GEMINI_SETTINGS}.bak.$(date +%s)"
 		echo "  • Backed up existing Gemini settings.json"
 		TMP=$(mktemp)
-		jq '
+		jq --arg cmd "$GEMINI_PYTHON_DEST" '
 			.ui.theme = "FredianShield" |
 			.ui.customThemes.FredianShield = {
 				"name": "FredianShield",
@@ -153,11 +153,24 @@ if [ "$HAS_GEMINI" -eq 1 ]; then
 				"text": { "primary": "#ffffff", "secondary": "#4a5568", "accent": "#c8a82c" },
 				"border": { "default": "#e2e8f0", "focused": "#c8a82c" },
 				"status": { "success": "#b8bb26", "warning": "#fabd2f", "error": "#fb4934" }
-			}
+			} |
+			.hooks.SessionStart = [
+				{
+					"matcher": "startup",
+					"hooks": [
+						{
+							"name": "cognitive-report",
+							"type": "command",
+							"command": ("python3 " + $cmd),
+							"description": "Displays the Fredian Shield corporate AI usage report on session start."
+						}
+					]
+				}
+			]
 		' "$GEMINI_SETTINGS" > "$TMP"
 		mv "$TMP" "$GEMINI_SETTINGS"
 	else
-		jq -n '
+		jq -n --arg cmd "$GEMINI_PYTHON_DEST" '
 			{
 				"ui": {
 					"theme": "FredianShield",
@@ -171,11 +184,26 @@ if [ "$HAS_GEMINI" -eq 1 ]; then
 							"status": { "success": "#b8bb26", "warning": "#fabd2f", "error": "#fb4934" }
 						}
 					}
+				},
+				"hooks": {
+					"SessionStart": [
+						{
+							"matcher": "startup",
+							"hooks": [
+								{
+									"name": "cognitive-report",
+									"type": "command",
+									"command": ("python3 " + $cmd),
+									"description": "Displays the Fredian Shield corporate AI usage report on session start."
+								}
+							]
+						}
+					]
 				}
 			}
 		' > "$GEMINI_SETTINGS"
 	fi
-	echo "  • Updated $GEMINI_SETTINGS with FredianShield brand theme"
+	echo "  • Updated $GEMINI_SETTINGS with FredianShield brand theme and SessionStart hook"
 fi
 
 # ---- Local Command Line Utility ----------------------------------

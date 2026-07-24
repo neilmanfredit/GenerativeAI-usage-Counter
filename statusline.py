@@ -83,7 +83,10 @@ def run_statusline():
     except Exception:
         print(f"{GREY}context: warming up…{RESET}")
         return
+    run_statusline_with_data(data)
 
+def run_statusline_with_data(data):
+    """Processes already-parsed Claude Code statusLine data."""
     # Load configuration from environment
     bar_width = int(os.environ.get("CC_BAR_WIDTH", 10))
     show_git = os.environ.get("CC_SHOW_GIT", "1") == "1"
@@ -431,8 +434,41 @@ def main():
     # If standard input is a TTY or we didn't receive piped input, run standalone executive report
     if sys.stdin.isatty() or "--dashboard" in sys.argv or "-d" in sys.argv:
         run_standalone()
+        return
+
+    # Non-TTY mode: read stdin to see if it's a Gemini hook or Claude statusline
+    try:
+        input_str = sys.stdin.read()
+        if not input_str.strip():
+            # Warming up for Claude Code
+            print(f"{GREY}context: warming up…{RESET}")
+            return
+        data = json.loads(input_str)
+    except Exception:
+        # Fallback to warming up if we can't parse or read
+        print(f"{GREY}context: warming up…{RESET}")
+        return
+
+    # Check if this is a Gemini CLI hook
+    if "hook_event_name" in data:
+        event = data.get("hook_event_name")
+        if event == "SessionStart":
+            import io
+            from contextlib import redirect_stdout
+            f = io.StringIO()
+            with redirect_stdout(f):
+                run_standalone()
+            report_text = f.getvalue()
+            # Return JSON to Gemini CLI containing the report as systemMessage
+            print(json.dumps({
+                "systemMessage": report_text
+            }))
+        else:
+            # For other hooks, return empty JSON to let the agent continue
+            print(json.dumps({}))
     else:
-        run_statusline()
+        # Claude Code statusline payload
+        run_statusline_with_data(data)
 
 if __name__ == "__main__":
     main()
