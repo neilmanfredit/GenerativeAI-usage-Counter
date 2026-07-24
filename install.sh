@@ -1,20 +1,29 @@
 #!/bin/bash
 # konsole-claude-counter — install.sh
 #
-# Copies statusline.sh into ~/.claude/ and merges the statusLine
-# entry into ~/.claude/settings.json without disturbing anything
-# else already in that file. Takes a timestamped backup first.
+# Unified installer for Claude Code statusline and Gemini CLI custom branding.
+# Merges the statusLine entry into ~/.claude/settings.json, registers
+# the Fredian Shield corporate theme in ~/.gemini/settings.json, and
+# sets up a local CLI utility `cognitive-report`. Takes backups first.
 
 set -euo pipefail
 
+# ---- Paths & Directories -----------------------------------------
 CLAUDE_DIR="${CLAUDE_DIR:-$HOME/.claude}"
-SETTINGS_FILE="$CLAUDE_DIR/settings.json"
-SCRIPT_SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/statusline.sh"
-SCRIPT_DEST="$CLAUDE_DIR/konsole-claude-counter.sh"
-PYTHON_SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/statusline.py"
-PYTHON_DEST="$CLAUDE_DIR/statusline.py"
+CLAUDE_SETTINGS="$CLAUDE_DIR/settings.json"
+CLAUDE_SCRIPT_DEST="$CLAUDE_DIR/konsole-claude-counter.sh"
+CLAUDE_PYTHON_DEST="$CLAUDE_DIR/statusline.py"
 
-# ---- prerequisite checks -----------------------------------------
+GEMINI_DIR="${GEMINI_DIR:-$HOME/.gemini}"
+GEMINI_SETTINGS="$GEMINI_DIR/settings.json"
+GEMINI_PYTHON_DEST="$GEMINI_DIR/statusline.py"
+
+LOCAL_BIN_DIR="$HOME/.local/bin"
+
+SCRIPT_SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/statusline.sh"
+PYTHON_SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/statusline.py"
+
+# ---- Prerequisite checks -----------------------------------------
 
 check_bash_version() {
 	if [ -z "${BASH_VERSINFO:-}" ] || [ "${BASH_VERSINFO[0]}" -lt 4 ]; then
@@ -73,39 +82,136 @@ install_jq() {
 check_bash_version
 command -v jq >/dev/null 2>&1 || install_jq
 
-if ! command -v claude >/dev/null 2>&1; then
-	echo "Note: the 'claude' command wasn't found on PATH. This script only takes"
-	echo "effect once Claude Code is installed and run — see https://code.claude.com."
+# Detect installed targets
+HAS_CLAUDE=0
+HAS_GEMINI=0
+
+if command -v claude >/dev/null 2>&1 || [ -d "$CLAUDE_DIR" ]; then
+	HAS_CLAUDE=1
 fi
 
-# -------------------------------------------------------------------
+if command -v gemini >/dev/null 2>&1 || [ -d "$GEMINI_DIR" ]; then
+	HAS_GEMINI=1
+fi
 
+if [ "$HAS_CLAUDE" -eq 0 ] && [ "$HAS_GEMINI" -eq 0 ]; then
+	echo "Note: Neither Claude Code nor Gemini CLI were found on your PATH or home directories."
+	echo "The installer will configure both environments as standard targets."
+	HAS_CLAUDE=1
+	HAS_GEMINI=1
+fi
 
-mkdir -p "$CLAUDE_DIR"
-cp "$SCRIPT_SRC" "$SCRIPT_DEST"
-chmod +x "$SCRIPT_DEST"
-echo "Installed wrapper -> $SCRIPT_DEST"
+# ---- Claude Code Installation ------------------------------------
 
-cp "$PYTHON_SRC" "$PYTHON_DEST"
-chmod +x "$PYTHON_DEST"
-echo "Installed backend -> $PYTHON_DEST"
+if [ "$HAS_CLAUDE" -eq 1 ]; then
+	echo "Configuring Claude Code integration..."
+	mkdir -p "$CLAUDE_DIR"
+	cp "$SCRIPT_SRC" "$CLAUDE_SCRIPT_DEST"
+	chmod +x "$CLAUDE_SCRIPT_DEST"
+	echo "  • Installed Claude wrapper -> $CLAUDE_SCRIPT_DEST"
 
-if [ -f "$SETTINGS_FILE" ]; then
-	cp "$SETTINGS_FILE" "${SETTINGS_FILE}.bak.$(date +%s)"
-	echo "Backed up existing settings.json"
-	TMP=$(mktemp)
-	jq --arg cmd "$SCRIPT_DEST" \
-		'.statusLine = {"type": "command", "command": $cmd, "padding": 0}' \
-		"$SETTINGS_FILE" > "$TMP"
-	mv "$TMP" "$SETTINGS_FILE"
+	cp "$PYTHON_SRC" "$CLAUDE_PYTHON_DEST"
+	chmod +x "$CLAUDE_PYTHON_DEST"
+	echo "  • Installed Claude backend -> $CLAUDE_PYTHON_DEST"
+
+	if [ -f "$CLAUDE_SETTINGS" ]; then
+		cp "$CLAUDE_SETTINGS" "${CLAUDE_SETTINGS}.bak.$(date +%s)"
+		echo "  • Backed up existing Claude settings.json"
+		TMP=$(mktemp)
+		jq --arg cmd "$CLAUDE_SCRIPT_DEST" \
+			'.statusLine = {"type": "command", "command": $cmd, "padding": 0}' \
+			"$CLAUDE_SETTINGS" > "$TMP"
+		mv "$TMP" "$CLAUDE_SETTINGS"
+	else
+		jq -n --arg cmd "$CLAUDE_SCRIPT_DEST" \
+			'{"statusLine": {"type": "command", "command": $cmd, "padding": 0}}' \
+			> "$CLAUDE_SETTINGS"
+	fi
+	echo "  • Updated $CLAUDE_SETTINGS"
+fi
+
+# ---- Gemini CLI Installation -------------------------------------
+
+if [ "$HAS_GEMINI" -eq 1 ]; then
+	echo "Configuring Gemini CLI integration..."
+	mkdir -p "$GEMINI_DIR"
+	cp "$PYTHON_SRC" "$GEMINI_PYTHON_DEST"
+	chmod +x "$GEMINI_PYTHON_DEST"
+	echo "  • Installed Gemini backend -> $GEMINI_PYTHON_DEST"
+
+	# Register the FredianShield theme inside settings.json
+	if [ -f "$GEMINI_SETTINGS" ]; then
+		cp "$GEMINI_SETTINGS" "${GEMINI_SETTINGS}.bak.$(date +%s)"
+		echo "  • Backed up existing Gemini settings.json"
+		TMP=$(mktemp)
+		jq '
+			.ui.theme = "FredianShield" |
+			.ui.customThemes.FredianShield = {
+				"name": "FredianShield",
+				"type": "custom",
+				"background": { "primary": "#0d1b3e" },
+				"text": { "primary": "#ffffff", "secondary": "#4a5568", "accent": "#c8a82c" },
+				"border": { "default": "#e2e8f0", "focused": "#c8a82c" },
+				"status": { "success": "#b8bb26", "warning": "#fabd2f", "error": "#fb4934" }
+			}
+		' "$GEMINI_SETTINGS" > "$TMP"
+		mv "$TMP" "$GEMINI_SETTINGS"
+	else
+		jq -n '
+			{
+				"ui": {
+					"theme": "FredianShield",
+					"customThemes": {
+						"FredianShield": {
+							"name": "FredianShield",
+							"type": "custom",
+							"background": { "primary": "#0d1b3e" },
+							"text": { "primary": "#ffffff", "secondary": "#4a5568", "accent": "#c8a82c" },
+							"border": { "default": "#e2e8f0", "focused": "#c8a82c" },
+							"status": { "success": "#b8bb26", "warning": "#fabd2f", "error": "#fb4934" }
+						}
+					}
+				}
+			}
+		' > "$GEMINI_SETTINGS"
+	fi
+	echo "  • Updated $GEMINI_SETTINGS with FredianShield brand theme"
+fi
+
+# ---- Local Command Line Utility ----------------------------------
+
+if [ -d "$LOCAL_BIN_DIR" ] || mkdir -p "$LOCAL_BIN_DIR" 2>/dev/null; then
+	REPORT_SCRIPT="$LOCAL_BIN_DIR/cognitive-report"
+	cat << 'EOF' > "$REPORT_SCRIPT"
+#!/bin/bash
+# cognitive-report — A unified AI usage and cost reporter.
+
+if ! command -v python3 >/dev/null 2>&1; then
+	echo "Error: Python 3 is required to run cognitive-report." >&2
+	exit 1
+fi
+
+if [ -f "$HOME/.gemini/statusline.py" ]; then
+	exec python3 "$HOME/.gemini/statusline.py" "$@"
+elif [ -f "$HOME/.claude/statusline.py" ]; then
+	exec python3 "$HOME/.claude/statusline.py" "$@"
 else
-	jq -n --arg cmd "$SCRIPT_DEST" \
-		'{"statusLine": {"type": "command", "command": $cmd, "padding": 0}}' \
-		> "$SETTINGS_FILE"
+	echo "Error: statusline.py is not installed in ~/.gemini/ or ~/.claude/" >&2
+	exit 1
+fi
+EOF
+	chmod +x "$REPORT_SCRIPT"
+	echo "Installed unified CLI shortcut -> $REPORT_SCRIPT"
 fi
 
-echo "Updated $SETTINGS_FILE"
 echo
-echo "Done. Restart Claude Code (or start a new session) to see the statusline."
-echo "To customise, edit $SCRIPT_DEST directly, or set these env vars before"
-echo "launching Claude Code: CC_BAR_WIDTH, CC_SHOW_GIT, CC_SHOW_RATE_LIMITS, CC_SHOW_COST."
+echo "Installation complete!"
+if [ "$HAS_CLAUDE" -eq 1 ]; then
+	echo "• Claude Code: Launch or restart a session ('claude') to see the statusline."
+fi
+if [ "$HAS_GEMINI" -eq 1 ]; then
+	echo "• Gemini CLI: The Fredian Shield corporate style is now configured as your default theme."
+fi
+if [ -f "$LOCAL_BIN_DIR/cognitive-report" ]; then
+	echo "• Standalone report: Run 'cognitive-report' to generate your corporate dashboard from any directory."
+fi
