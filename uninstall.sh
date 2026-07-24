@@ -56,10 +56,11 @@ if [ -f "$GEMINI_SETTINGS" ]; then
 		if .ui.theme == "FredianShield" then .ui.theme = "classic" else . end |
 		if .ui == {} then del(.ui) else . end |
 		del(.hooks.SessionStart) |
+		del(.hooks.AfterAgent) |
 		if .hooks == {} then del(.hooks) else . end
 	' "$GEMINI_SETTINGS" > "$TMP"
 	mv "$TMP" "$GEMINI_SETTINGS"
-	echo "Removed FredianShield theme and SessionStart hook from $GEMINI_SETTINGS (backup taken)"
+	echo "Removed FredianShield theme, SessionStart, and AfterAgent hooks from $GEMINI_SETTINGS (backup taken)"
 fi
 
 if [ -f "$GEMINI_PYTHON_DEST" ]; then

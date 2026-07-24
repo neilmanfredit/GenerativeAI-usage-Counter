@@ -159,10 +159,23 @@ if [ "$HAS_GEMINI" -eq 1 ]; then
 					"matcher": "startup",
 					"hooks": [
 						{
-							"name": "cognitive-report",
+							"name": "statusline",
 							"type": "command",
 							"command": ("python3 " + $cmd),
-							"description": "Displays the Fredian Shield corporate AI usage report on session start."
+							"description": "Displays the compact AI usage status on session start."
+						}
+					]
+				}
+			] |
+			.hooks.AfterAgent = [
+				{
+					"matcher": ".*",
+					"hooks": [
+						{
+							"name": "statusline",
+							"type": "command",
+							"command": ("python3 " + $cmd),
+							"description": "Displays the compact AI usage status line after each turn."
 						}
 					]
 				}
@@ -191,10 +204,23 @@ if [ "$HAS_GEMINI" -eq 1 ]; then
 							"matcher": "startup",
 							"hooks": [
 								{
-									"name": "cognitive-report",
+									"name": "statusline",
 									"type": "command",
 									"command": ("python3 " + $cmd),
-									"description": "Displays the Fredian Shield corporate AI usage report on session start."
+									"description": "Displays the compact AI usage status on session start."
+								}
+							]
+						}
+					],
+					"AfterAgent": [
+						{
+							"matcher": ".*",
+							"hooks": [
+								{
+									"name": "statusline",
+									"type": "command",
+									"command": ("python3 " + $cmd),
+									"description": "Displays the compact AI usage status line after each turn."
 								}
 							]
 						}

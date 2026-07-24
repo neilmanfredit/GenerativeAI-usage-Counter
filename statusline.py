@@ -208,6 +208,300 @@ def run_statusline_with_data(data):
     if line3:
         print(line3)
 
+def get_gemini_status_from_transcript(transcript_path, cwd):
+    """Parses Gemini CLI transcript file to return a compact status line."""
+    try:
+        path = Path(transcript_path)
+        if not path.exists():
+            return f"{GREY}context: warming up…{RESET}"
+
+        turns = []
+        with open(path, "r", encoding="utf-8") as f:
+            for line in f:
+                try:
+                    d = json.loads(line)
+                    if d.get("type") == "gemini" and "tokens" in d:
+                        turns.append(d)
+                except Exception:
+                    pass
+
+        if not turns:
+            return f"{GREY}context: warming up…{RESET}"
+
+        last_turn = turns[-1]
+        tokens = last_turn.get("tokens", {})
+        model_name = last_turn.get("model", "flash").lower()
+
+        # Calculate session cost
+        total_cost = 0.0
+        for t in turns:
+            t_tokens = t.get("tokens", {})
+            t_model = t.get("model", "flash").lower()
+            tier = "gemini-pro" if "pro" in t_model else "gemini-flash"
+
+            inp = t_tokens.get("input", 0)
+            outp = t_tokens.get("output", 0)
+            cached = t_tokens.get("cached", 0)
+
+            cost = (inp * PRICING[tier]["input"] +
+                    outp * PRICING[tier]["output"] +
+                    cached * PRICING[tier]["cached"]) / 1_000_000
+            total_cost += cost
+
+        # Context window size
+        if "pro" in model_name:
+            display_model = "Gemini Pro"
+            ctx_size = 2000000
+        else:
+            display_model = "Gemini Flash"
+            ctx_size = 1000000
+
+        input_tokens = tokens.get("input", 0)
+        pct = int((input_tokens / ctx_size) * 100) if ctx_size > 0 else 0
+
+        # Color coding
+        colour = RED if pct >= 90 else (YELLOW if pct >= 70 else GREEN)
+
+        bar_width = int(os.environ.get("CC_BAR_WIDTH", 10))
+        filled = max(0, min(bar_width, int(pct * bar_width / 100)))
+        empty = bar_width - filled
+        bar_str = "█" * filled + "░" * empty
+
+        tokens_h = f"{input_tokens / 1000:.1f}k"
+        ctx_size_h = f"{ctx_size / 1000:.0f}k"
+
+        dirname = Path(cwd).name if cwd else "~"
+        if not dirname:
+            dirname = "~"
+
+        line1 = f"{GOLD}[{display_model}]{RESET} 📁 {dirname}"
+
+        # Git status
+        show_git = os.environ.get("CC_SHOW_GIT", "1") == "1"
+        if show_git and cwd:
+            try:
+                res = subprocess.run(["git", "-C", cwd, "rev-parse", "--git-dir"], capture_output=True, text=True)
+                if res.returncode == 0:
+                    res_branch = subprocess.run(["git", "-C", cwd, "branch", "--show-current"], capture_output=True, text=True)
+                    branch = res_branch.stdout.strip()
+                    if branch:
+                        res_staged = subprocess.run(["git", "-C", cwd, "diff", "--cached", "--numstat"], capture_output=True, text=True)
+                        staged_count = len(res_staged.stdout.strip().splitlines()) if res_staged.stdout.strip() else 0
+                        res_mod = subprocess.run(["git", "-C", cwd, "diff", "--numstat"], capture_output=True, text=True)
+                        mod_count = len(res_mod.stdout.strip().splitlines()) if res_mod.stdout.strip() else 0
+
+                        git_status = ""
+                        if staged_count > 0:
+                            git_status += f"{GREEN}+{staged_count}{RESET}"
+                        if mod_count > 0:
+                            git_status += f"{YELLOW}~{mod_count}{RESET}"
+
+                        line1 += f" | 🌿 {branch} {git_status}"
+            except Exception:
+                pass
+
+        line2 = f"{colour}{bar_str}{RESET} {pct}% ({tokens_h}/{ctx_size_h})"
+        show_cost = os.environ.get("CC_SHOW_COST", "1") == "1"
+        if show_cost:
+            line2 += f" | {GREY}${total_cost:.4f}{RESET}"
+
+        return f"{line1}\n{line2}"
+    except Exception as e:
+        return f"{GREY}statusline: error parsing transcript ({str(e)}){RESET}"
+
+def get_claude_status_from_log(log_path, cwd):
+    """Parses Claude Code project log file to return a compact status line."""
+    try:
+        path = Path(log_path)
+        if not path.exists():
+            return f"{GREY}context: warming up…{RESET}"
+
+        turns = []
+        with open(path, "r", encoding="utf-8") as f:
+            for line in f:
+                try:
+                    d = json.loads(line)
+                    if "message" in d and isinstance(d["message"], dict):
+                        usage = d["message"].get("usage")
+                        if usage:
+                            turns.append(usage)
+                except Exception:
+                    pass
+
+        if not turns:
+            return f"{GREY}context: warming up…{RESET}"
+
+        last_turn = turns[-1]
+
+        # Calculate Claude cost
+        total_cost = 0.0
+        for u in turns:
+            inp = u.get("input_tokens", 0)
+            outp = u.get("output_tokens", 0)
+            c_write = u.get("cache_creation_input_tokens", 0)
+            c_read = u.get("cache_read_input_tokens", 0)
+
+            cost = (inp * PRICING["claude-sonnet"]["input"] +
+                    outp * PRICING["claude-sonnet"]["output"] +
+                    c_write * PRICING["claude-sonnet"]["cache_write"] +
+                    c_read * PRICING["claude-sonnet"]["cache_read"]) / 1_000_000
+            total_cost += cost
+
+        input_tokens = last_turn.get("input_tokens", 0)
+        ctx_size = 200000
+        pct = int((input_tokens / ctx_size) * 100) if ctx_size > 0 else 0
+
+        # Color coding
+        colour = RED if pct >= 90 else (YELLOW if pct >= 70 else GREEN)
+
+        bar_width = int(os.environ.get("CC_BAR_WIDTH", 10))
+        filled = max(0, min(bar_width, int(pct * bar_width / 100)))
+        empty = bar_width - filled
+        bar_str = "█" * filled + "░" * empty
+
+        tokens_h = f"{input_tokens / 1000:.1f}k"
+        ctx_size_h = f"{ctx_size / 1000:.0f}k"
+
+        dirname = Path(cwd).name if cwd else "~"
+        if not dirname:
+            dirname = "~"
+
+        line1 = f"{GOLD}[Claude Sonnet]{RESET} 📁 {dirname}"
+
+        # Git status
+        show_git = os.environ.get("CC_SHOW_GIT", "1") == "1"
+        if show_git and cwd:
+            try:
+                res = subprocess.run(["git", "-C", cwd, "rev-parse", "--git-dir"], capture_output=True, text=True)
+                if res.returncode == 0:
+                    res_branch = subprocess.run(["git", "-C", cwd, "branch", "--show-current"], capture_output=True, text=True)
+                    branch = res_branch.stdout.strip()
+                    if branch:
+                        res_staged = subprocess.run(["git", "-C", cwd, "diff", "--cached", "--numstat"], capture_output=True, text=True)
+                        staged_count = len(res_staged.stdout.strip().splitlines()) if res_staged.stdout.strip() else 0
+                        res_mod = subprocess.run(["git", "-C", cwd, "diff", "--numstat"], capture_output=True, text=True)
+                        mod_count = len(res_mod.stdout.strip().splitlines()) if res_mod.stdout.strip() else 0
+
+                        git_status = ""
+                        if staged_count > 0:
+                            git_status += f"{GREEN}+{staged_count}{RESET}"
+                        if mod_count > 0:
+                            git_status += f"{YELLOW}~{mod_count}{RESET}"
+
+                        line1 += f" | 🌿 {branch} {git_status}"
+            except Exception:
+                pass
+
+        line2 = f"{colour}{bar_str}{RESET} {pct}% ({tokens_h}/{ctx_size_h})"
+        show_cost = os.environ.get("CC_SHOW_COST", "1") == "1"
+        if show_cost:
+            line2 += f" | {GREY}${total_cost:.2f}{RESET}"
+
+        return f"{line1}\n{line2}"
+    except Exception as e:
+        return f"{GREY}statusline: error parsing Claude log ({str(e)}){RESET}"
+
+def get_latest_session_for_cwd(cwd):
+    """Finds the most recently modified active session log file for the cwd."""
+    claude_dir = Path(os.environ.get("CLAUDE_DIR", Path.home() / ".claude"))
+    gemini_dir = Path(os.environ.get("GEMINI_CLI_HOME", Path.home() / ".gemini"))
+    cwd_path = Path(cwd).resolve()
+
+    latest_file = None
+    latest_mtime = 0
+    tool = None
+
+    # 1. Scan Claude sessions
+    if claude_dir.exists():
+        for path in claude_dir.glob("projects/**/*.jsonl"):
+            project_path = ""
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    for line in f:
+                        try:
+                            d = json.loads(line)
+                            if "cwd" in d:
+                                project_path = d["cwd"]
+                                break
+                            elif "project" in d:
+                                project_path = d["project"]
+                                break
+                        except Exception:
+                            pass
+            except Exception:
+                continue
+
+            if project_path:
+                try:
+                    p = Path(project_path).resolve()
+                    if p == cwd_path:
+                        mtime = path.stat().st_mtime
+                        if mtime > latest_mtime:
+                            latest_mtime = mtime
+                            latest_file = path
+                            tool = "claude"
+                except Exception:
+                    pass
+
+    # 2. Scan Gemini sessions
+    gemini_project_mappings = {}
+    projects_json_path = gemini_dir / "projects.json"
+    if projects_json_path.exists():
+        try:
+            with open(projects_json_path, "r", encoding="utf-8") as f:
+                p_data = json.load(f)
+                for path_str, short_name in p_data.get("projects", {}).items():
+                    gemini_project_mappings[short_name] = path_str
+        except Exception:
+            pass
+
+    if gemini_dir.exists():
+        gemini_session_paths = list(gemini_dir.rglob("session-*.jsonl")) + list(gemini_dir.rglob("session-*.json"))
+        for path in gemini_session_paths:
+            project_short_name = ""
+            if len(path.parents) >= 3 and path.parents[1].name == "chats":
+                project_short_name = path.parents[2].name
+            elif len(path.parents) >= 2:
+                project_short_name = path.parents[1].name
+
+            project_path = gemini_project_mappings.get(project_short_name, "")
+            if not project_path and project_short_name:
+                project_path = f"~/.gemini/tmp/{project_short_name}"
+
+            if project_path:
+                try:
+                    if project_path.startswith("~"):
+                        p = Path(project_path).expanduser().resolve()
+                    else:
+                        p = Path(project_path).resolve()
+
+                    if p == cwd_path or (cwd_path == Path.cwd() and p.name == cwd_path.name):
+                        mtime = path.stat().st_mtime
+                        if mtime > latest_mtime:
+                            latest_mtime = mtime
+                            latest_file = path
+                            tool = "gemini"
+                except Exception:
+                    pass
+
+    return latest_file, tool
+
+def run_compact_statusline_standalone(cwd=None):
+    """Outputs a single-line compact status representation for the current working directory."""
+    if not cwd:
+        cwd = os.getcwd()
+    latest_file, tool = get_latest_session_for_cwd(cwd)
+    if not latest_file:
+        print(f"{GREY}context: warming up…{RESET}")
+        return
+
+    if tool == "gemini":
+        print(get_gemini_status_from_transcript(latest_file, cwd))
+    elif tool == "claude":
+        print(get_claude_status_from_log(latest_file, cwd))
+    else:
+        print(f"{GREY}context: warming up…{RESET}")
+
 def run_standalone():
     """Standalone dashboard mode summarizing cognitive resource usage."""
     # Define directories via environment variables with pathlib fallbacks
@@ -431,8 +725,11 @@ def run_standalone():
     print(f"{GREY}{'─' * 70}{RESET}")
 
 def main():
-    # If standard input is a TTY or we didn't receive piped input, run standalone executive report
-    if sys.stdin.isatty() or "--dashboard" in sys.argv or "-d" in sys.argv:
+    # If standard input is a TTY and user requested compact/statusline explicitly, run compact
+    if sys.stdin.isatty():
+        if "--statusline" in sys.argv or "--compact" in sys.argv or "-s" in sys.argv:
+            run_compact_statusline_standalone()
+            return
         run_standalone()
         return
 
@@ -452,16 +749,24 @@ def main():
     # Check if this is a Gemini CLI hook
     if "hook_event_name" in data:
         event = data.get("hook_event_name")
-        if event == "SessionStart":
-            import io
-            from contextlib import redirect_stdout
-            f = io.StringIO()
-            with redirect_stdout(f):
-                run_standalone()
-            report_text = f.getvalue()
-            # Return JSON to Gemini CLI containing the report as systemMessage
+        transcript_path = data.get("transcript_path")
+        cwd = data.get("cwd", os.getcwd())
+
+        # If it's SessionStart or AfterAgent, output the compact statusline via systemMessage
+        if event in ("SessionStart", "AfterAgent"):
+            status_text = ""
+            if transcript_path:
+                status_text = get_gemini_status_from_transcript(transcript_path, cwd)
+            else:
+                # Try finding the latest session for the current directory
+                latest_file, tool = get_latest_session_for_cwd(cwd)
+                if latest_file and tool == "gemini":
+                    status_text = get_gemini_status_from_transcript(latest_file, cwd)
+                else:
+                    status_text = f"{GREY}context: warming up…{RESET}"
+
             print(json.dumps({
-                "systemMessage": report_text
+                "systemMessage": status_text
             }))
         else:
             # For other hooks, return empty JSON to let the agent continue
