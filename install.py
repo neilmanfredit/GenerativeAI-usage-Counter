@@ -188,32 +188,60 @@ def main():
             if "hooks" not in settings_data:
                 settings_data["hooks"] = {}
 
+            # Ensure hooksConfig is enabled
+            if "hooksConfig" not in settings_data:
+                settings_data["hooksConfig"] = {}
+            settings_data["hooksConfig"]["enabled"] = True
+            if "notifications" not in settings_data["hooksConfig"]:
+                settings_data["hooksConfig"]["notifications"] = False
+
             # Build command to execute Python statusline script
             # Path should use forward slashes even on Windows for settings.json standard compatibility
             statusline_py_path = str(gemini_python_dest).replace("\\", "/")
             hook_cmd = f'{python_cmd} "{statusline_py_path}"'
 
-            new_hook = {
+            hook_item = {
+                "name": "statusline",
                 "type": "command",
-                "command": hook_cmd
+                "command": hook_cmd,
+                "description": "Displays the compact AI usage statusline"
             }
 
             for event in ["SessionStart", "AfterAgent"]:
-                existing = settings_data["hooks"].get(event, [])
-                if not isinstance(existing, list):
-                    if isinstance(existing, dict) and existing:
-                        existing = [existing]
-                    else:
-                        existing = []
-                
+                existing_groups = settings_data["hooks"].get(event, [])
+                if not isinstance(existing_groups, list):
+                    existing_groups = []
+
+                # Clean up legacy flat array items (e.g. dicts without a "hooks" key)
+                existing_groups = [
+                    g for g in existing_groups
+                    if isinstance(g, dict) and "hooks" in g
+                ]
+
+                # Find or create a group with matcher "*"
+                target_group = None
+                for group in existing_groups:
+                    if isinstance(group, dict) and "hooks" in group and isinstance(group["hooks"], list):
+                        target_group = group
+                        break
+
+                if target_group is None:
+                    target_group = {
+                        "matcher": "*",
+                        "sequential": False,
+                        "hooks": []
+                    }
+                    existing_groups.append(target_group)
+
+                # Check if hook with this command already exists inside this group
                 already_exists = any(
                     isinstance(h, dict) and h.get("command") == hook_cmd
-                    for h in existing
+                    for h in target_group["hooks"]
                 )
                 if not already_exists:
-                    existing.append(new_hook)
-                
-                settings_data["hooks"][event] = existing
+                    target_group["hooks"].append(hook_item)
+
+                settings_data["hooks"][event] = existing_groups
 
             with open(gemini_settings, "w", encoding="utf-8") as f:
                 json.dump(settings_data, f, indent=4)

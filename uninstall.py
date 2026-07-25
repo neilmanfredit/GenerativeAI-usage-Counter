@@ -123,23 +123,37 @@ def main():
             if hooks:
                 for hook in ["SessionStart", "AfterAgent"]:
                     if hook in hooks:
-                        existing = hooks[hook]
-                        if isinstance(existing, list):
-                            new_list = [
-                                h for h in existing
-                                if not (isinstance(h, dict) and "statusline.py" in h.get("command", ""))
-                            ]
-                            if new_list:
-                                hooks[hook] = new_list
+                        existing_groups = hooks[hook]
+                        if isinstance(existing_groups, list):
+                            new_groups = []
+                            for group in existing_groups:
+                                if isinstance(group, dict) and "hooks" in group and isinstance(group["hooks"], list):
+                                    # Filter out statusline.py from the hooks list
+                                    group["hooks"] = [
+                                        h for h in group["hooks"]
+                                        if not (isinstance(h, dict) and "statusline.py" in h.get("command", ""))
+                                    ]
+                                    if group["hooks"]:
+                                        new_groups.append(group)
+                                elif isinstance(group, dict) and "statusline.py" in group.get("command", ""):
+                                    # Skip legacy flat style hook
+                                    pass
+                                else:
+                                    new_groups.append(group)
+                            
+                            if new_groups:
+                                hooks[hook] = new_groups
                             else:
                                 del hooks[hook]
                                 print_success(f"Removed Gemini hook: {hook}")
                         else:
-                            if isinstance(existing, dict) and "statusline.py" in existing.get("command", ""):
+                            if isinstance(existing_groups, dict) and "statusline.py" in existing_groups.get("command", ""):
                                 del hooks[hook]
                                 print_success(f"Removed Gemini hook: {hook}")
                 if not hooks:
                     del settings_data["hooks"]
+                    if "hooksConfig" in settings_data:
+                        del settings_data["hooksConfig"]
 
             with open(gemini_settings, "w", encoding="utf-8") as f:
                 json.dump(settings_data, f, indent=4)
