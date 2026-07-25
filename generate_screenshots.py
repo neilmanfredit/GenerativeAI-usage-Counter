@@ -171,12 +171,12 @@ def draw_terminal_window(width, height, title, lines_data, font_path, bg_color, 
 
 def create_claude_screenshot(font_path, output_dir):
     """Creates a beautiful mock terminal of Claude Code statusline integration."""
-    title = "claude — nixadmin@workspace: ~/repos/GenerativeAI-usage-Counter"
+    title = "claude — Konsolecode@workspace: ~/repos/GenerativeAI-usage-Counter"
     
     # Define styled terminal lines
     # (text, color, is_bold)
     lines_data = [
-        [("nixadmin@workspace:~/repos/GenerativeAI-usage-Counter$ ", COLOR_GREEN, True), ("claude", COLOR_PURE_WHITE, False)],
+        [("Konsolecode@workspace:~/repos/GenerativeAI-usage-Counter$ ", COLOR_GREEN, True), ("claude", COLOR_PURE_WHITE, False)],
         [("Claude Code ", (102, 217, 239), True), ("v0.2.9", COLOR_GREY_TEXT, False)],
         [("Communicating with server...", COLOR_GREY_TEXT, False)],
         [("", COLOR_PURE_WHITE, False)],
@@ -197,7 +197,7 @@ def create_claude_screenshot(font_path, output_dir):
 
 def create_gemini_screenshot(font_path, output_dir):
     """Creates a beautiful mock terminal of Gemini CLI statusline integration under Corporate Theme."""
-    title = "gemini — nixadmin@workspace: ~/repos/GenerativeAI-usage-Counter"
+    title = "gemini — Konsolecode@workspace: ~/repos/GenerativeAI-usage-Counter"
     
     # Theme overrides for Gemini Corporate styling
     gold = COLOR_ACCENT_GOLD
@@ -206,7 +206,7 @@ def create_gemini_screenshot(font_path, output_dir):
     light_grey = (160, 174, 192)
     
     lines_data = [
-        [("nixadmin@workspace:~/repos/GenerativeAI-usage-Counter$ ", COLOR_GREEN, True), ("gemini", white, False)],
+        [("Konsolecode@workspace:~/repos/GenerativeAI-usage-Counter$ ", COLOR_GREEN, True), ("gemini", white, False)],
         [("Gemini CLI ", gold, True), ("v1.4.1 — Corporate Executive Console", light_grey, False)],
         [("Connected using Secure API Key.", light_grey, False)],
         [("", white, False)],
@@ -230,7 +230,7 @@ def create_report_screenshot(font_path, output_dir):
     title = "cognitive-report — Corporate Executive Resource Dashboard"
     
     # Standalone output report text with ANSI styling
-    report_text = """nixadmin@workspace:~/repos/GenerativeAI-usage-Counter$ cognitive-report
+    report_text = """Konsolecode@workspace:~/repos/GenerativeAI-usage-Counter$ cognitive-report
 \x1b[38;5;178m┌────────────────────────────────────────────────────────────────────┐\x1b[0m
 \x1b[38;5;178m│                    AI COGNITIVE RESOURCE REPORT                    │\x1b[0m
 \x1b[38;5;178m└────────────────────────────────────────────────────────────────────┘\x1b[0m

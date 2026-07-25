@@ -47,21 +47,21 @@ class TestStatuslineFallback(unittest.TestCase):
     def test_format_path(self):
         """Test formatting of directory paths into home-relative syntax."""
         with patch("pathlib.Path.home") as mock_home:
-            mock_home.return_value = Path("/home/nixadmin")
+            mock_home.return_value = Path("/home/Konsolecode")
             # Inside home
-            self.assertEqual(statusline.format_path("/home/nixadmin/project"), "~/project")
+            self.assertEqual(statusline.format_path("/home/Konsolecode/project"), "~/project")
             # Matches home exactly
-            self.assertEqual(statusline.format_path("/home/nixadmin"), "~")
+            self.assertEqual(statusline.format_path("/home/Konsolecode"), "~")
             # Outside home
             self.assertEqual(statusline.format_path("/var/log"), "/var/log")
 
     def test_get_latest_session_for_cwd_claude(self):
         """Test scanning Claude projects and finding the latest modified log file."""
-        cwd = "/home/nixadmin/repos/konsole-claude-counter"
+        cwd = "/home/Konsolecode/repos/konsole-claude-counter"
         
         # Create structured subfolders for projects mimicking Claude Code layout
         # project-1 folder
-        proj_1_dir = self.claude_dir / "projects" / "home-nixadmin-repos-konsole-claude-counter"
+        proj_1_dir = self.claude_dir / "projects" / "home-Konsolecode-repos-konsole-claude-counter"
         proj_1_dir.mkdir(parents=True, exist_ok=True)
         
         session_1 = proj_1_dir / "session-1.jsonl"
@@ -92,7 +92,7 @@ class TestStatuslineFallback(unittest.TestCase):
 
     def test_get_latest_session_for_cwd_gemini(self):
         """Test scanning Gemini chats and finding the latest session."""
-        cwd = "/home/nixadmin/repos/konsole-claude-counter"
+        cwd = "/home/Konsolecode/repos/konsole-claude-counter"
         
         # Create projects.json mapping inside gemini directory
         projects_json = self.gemini_dir / "projects.json"
@@ -131,7 +131,7 @@ class TestStatuslineFallback(unittest.TestCase):
 
     def test_get_gemini_status_from_transcript(self):
         """Test parsing of Gemini transcript to produce the status line."""
-        cwd = "/home/nixadmin/repos/konsole-claude-counter"
+        cwd = "/home/Konsolecode/repos/konsole-claude-counter"
         transcript = self.gemini_dir / "session-123.jsonl"
         
         # Scenario 1: File doesn't exist
@@ -176,7 +176,7 @@ class TestStatuslineFallback(unittest.TestCase):
 
     def test_get_claude_status_from_log(self):
         """Test parsing of Claude log to produce the status line."""
-        cwd = "/home/nixadmin/repos/konsole-claude-counter"
+        cwd = "/home/Konsolecode/repos/konsole-claude-counter"
         log = self.claude_dir / "session-abc.jsonl"
         
         # Scenario 1: File doesn't exist
@@ -208,7 +208,7 @@ class TestStatuslineFallback(unittest.TestCase):
 
     def test_main_gemini_hook_session_start_fallback(self):
         """Test the main hook fallback mechanism when SessionStart receives an empty/new transcript."""
-        cwd = "/home/nixadmin/repos/konsole-claude-counter"
+        cwd = "/home/Konsolecode/repos/konsole-claude-counter"
         
         # 1. Register project mapping
         projects_json = self.gemini_dir / "projects.json"
