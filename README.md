@@ -67,8 +67,8 @@ npm install -g @google/gemini-cli
 
 Clone this repository and run the automated installer:
 ```bash
-git clone git@github.com:neilmanfredit/konsole-claude-counter.git
-cd konsole-claude-counter
+git clone git@github.com:neilmanfredit/GenerativeAI-usage-Counter.git
+cd GenerativeAI-usage-Counter
 
 # On Linux and macOS:
 ./install.sh
