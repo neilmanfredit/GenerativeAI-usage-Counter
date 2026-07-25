@@ -193,14 +193,27 @@ def main():
             statusline_py_path = str(gemini_python_dest).replace("\\", "/")
             hook_cmd = f'{python_cmd} "{statusline_py_path}"'
 
-            settings_data["hooks"]["SessionStart"] = {
+            new_hook = {
                 "type": "command",
                 "command": hook_cmd
             }
-            settings_data["hooks"]["AfterAgent"] = {
-                "type": "command",
-                "command": hook_cmd
-            }
+
+            for event in ["SessionStart", "AfterAgent"]:
+                existing = settings_data["hooks"].get(event, [])
+                if not isinstance(existing, list):
+                    if isinstance(existing, dict) and existing:
+                        existing = [existing]
+                    else:
+                        existing = []
+                
+                already_exists = any(
+                    isinstance(h, dict) and h.get("command") == hook_cmd
+                    for h in existing
+                )
+                if not already_exists:
+                    existing.append(new_hook)
+                
+                settings_data["hooks"][event] = existing
 
             with open(gemini_settings, "w", encoding="utf-8") as f:
                 json.dump(settings_data, f, indent=4)

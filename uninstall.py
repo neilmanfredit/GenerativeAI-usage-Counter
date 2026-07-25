@@ -123,8 +123,21 @@ def main():
             if hooks:
                 for hook in ["SessionStart", "AfterAgent"]:
                     if hook in hooks:
-                        del hooks[hook]
-                        print_success(f"Removed Gemini hook: {hook}")
+                        existing = hooks[hook]
+                        if isinstance(existing, list):
+                            new_list = [
+                                h for h in existing
+                                if not (isinstance(h, dict) and "statusline.py" in h.get("command", ""))
+                            ]
+                            if new_list:
+                                hooks[hook] = new_list
+                            else:
+                                del hooks[hook]
+                                print_success(f"Removed Gemini hook: {hook}")
+                        else:
+                            if isinstance(existing, dict) and "statusline.py" in existing.get("command", ""):
+                                del hooks[hook]
+                                print_success(f"Removed Gemini hook: {hook}")
                 if not hooks:
                     del settings_data["hooks"]
 

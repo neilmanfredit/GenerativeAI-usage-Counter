@@ -10,6 +10,24 @@ This utility is completely **platform-agnostic** (compatible with Linux Debian/A
 
 ---
 
+## Visual Preview
+
+### Standalone Dashboard (Unified Report)
+The executive dashboard aggregates your cognitive usage statistics across all projects:
+
+![Cognitive Report Dashboard](docs/cognitive_report.png)
+
+### Real-Time statusLine Integration (Claude Code & Gemini CLI)
+The live statusline renders directly beneath your active CLI prompts:
+
+#### Claude Code (Charcoal Theme)
+![Claude Code statusLine](docs/claude_statusline.png)
+
+#### Gemini CLI (Corporate Theme with Gold/Navy Accents)
+![Gemini CLI statusLine](docs/gemini_statusline.png)
+
+---
+
 ## Features
 
 - **Unified Resource Tracking:** Parses and de-duplicates transaction turns for both Claude Code (JSONL project logs) and Gemini CLI (JSON/JSONL logs).
