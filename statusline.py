@@ -18,6 +18,10 @@ import sys
 import json
 import time
 import subprocess
+
+if os.name == 'nt':
+    # Initialize ANSI escape character sequences on Windows 10+ CMD/PowerShell
+    os.system('')
 from pathlib import Path
 from collections import defaultdict
 
@@ -208,6 +212,121 @@ def run_statusline_with_data(data):
     if line3:
         print("  " + line3)
 
+def get_gemini_quota_usage(gemini_dir):
+    """Calculates cumulative 24h and 7d Gemini requests and costs across all session files on disk."""
+    now = time.time()
+    one_day = 24 * 3600
+    seven_days = 7 * one_day
+
+    turns_24h = 0
+    turns_7d = 0
+    cost_24h = 0.0
+    cost_7d = 0.0
+
+    if not gemini_dir or not Path(gemini_dir).exists():
+        return turns_24h, turns_7d, cost_24h, cost_7d
+
+    try:
+        # Scan all session files
+        session_paths = list(Path(gemini_dir).rglob("session-*.jsonl")) + list(Path(gemini_dir).rglob("session-*.json"))
+        for path in session_paths:
+            try:
+                mtime = path.stat().st_mtime
+                age = now - mtime
+                if age > seven_days:
+                    continue
+
+                file_turns = 0
+                file_cost = 0.0
+                with open(path, "r", encoding="utf-8") as f:
+                    for line in f:
+                        try:
+                            d = json.loads(line)
+                            if "tokens" in d:
+                                file_turns += 1
+                                tokens = d["tokens"]
+                                model = d.get("model", "flash").lower()
+                                tier = "gemini-pro" if "pro" in model else "gemini-flash"
+                                inp = tokens.get("input", 0)
+                                outp = tokens.get("output", 0)
+                                cached = tokens.get("cached", 0)
+
+                                cost = (inp * PRICING[tier]["input"] +
+                                        outp * PRICING[tier]["output"] +
+                                        cached * PRICING[tier]["cached"]) / 1_000_000
+                                file_cost += cost
+                        except Exception:
+                            pass
+
+                if age <= one_day:
+                    turns_24h += file_turns
+                    cost_24h += file_cost
+                turns_7d += file_turns
+                cost_7d += file_cost
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+    return turns_24h, turns_7d, cost_24h, cost_7d
+
+def get_claude_quota_usage(claude_dir):
+    """Calculates cumulative 24h and 7d Claude requests and costs across all session files on disk."""
+    now = time.time()
+    one_day = 24 * 3600
+    seven_days = 7 * one_day
+
+    turns_24h = 0
+    turns_7d = 0
+    cost_24h = 0.0
+    cost_7d = 0.0
+
+    if not claude_dir or not Path(claude_dir).exists():
+        return turns_24h, turns_7d, cost_24h, cost_7d
+
+    try:
+        for path in Path(claude_dir).glob("projects/**/*.jsonl"):
+            try:
+                mtime = path.stat().st_mtime
+                age = now - mtime
+                if age > seven_days:
+                    continue
+
+                file_turns = 0
+                file_cost = 0.0
+                with open(path, "r", encoding="utf-8") as f:
+                    for line in f:
+                        try:
+                            d = json.loads(line)
+                            if "message" in d and isinstance(d["message"], dict):
+                                usage = d["message"].get("usage")
+                                if usage:
+                                    file_turns += 1
+                                    inp = usage.get("input_tokens", 0)
+                                    outp = usage.get("output_tokens", 0)
+                                    c_write = usage.get("cache_creation_input_tokens", 0)
+                                    c_read = usage.get("cache_read_input_tokens", 0)
+
+                                    cost = (inp * PRICING["claude-sonnet"]["input"] +
+                                            outp * PRICING["claude-sonnet"]["output"] +
+                                            c_write * PRICING["claude-sonnet"]["cache_write"] +
+                                            c_read * PRICING["claude-sonnet"]["cache_read"]) / 1_000_000
+                                    file_cost += cost
+                        except Exception:
+                            pass
+
+                if age <= one_day:
+                    turns_24h += file_turns
+                    cost_24h += file_cost
+                turns_7d += file_turns
+                cost_7d += file_cost
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+    return turns_24h, turns_7d, cost_24h, cost_7d
+
 def get_gemini_status_from_transcript(transcript_path, cwd):
     """Parses Gemini CLI transcript file to return a compact status line."""
     try:
@@ -305,6 +424,26 @@ def get_gemini_status_from_transcript(transcript_path, cwd):
         if show_cost:
             line2 += f" | {GREY}${total_cost:.4f}{RESET}"
 
+        # Generate Line 3: 24h and 7d limit / quota status
+        show_rate_limits = os.environ.get("CC_SHOW_RATE_LIMITS", "1") == "1"
+        line3 = ""
+        if show_rate_limits:
+            gemini_dir_path = Path(os.environ.get("GEMINI_CLI_HOME", Path.home() / ".gemini"))
+            turns_24h, turns_7d, cost_24h, cost_7d = get_gemini_quota_usage(gemini_dir_path)
+
+            daily_quota = int(os.environ.get("GEMINI_DAILY_TURN_QUOTA", 200))
+            weekly_quota = int(os.environ.get("GEMINI_WEEKLY_TURN_QUOTA", 1000))
+
+            d_pct = int((turns_24h / daily_quota) * 100) if daily_quota > 0 else 0
+            d_colour = RED if d_pct >= 90 else (YELLOW if d_pct >= 70 else GREEN)
+
+            w_pct = int((turns_7d / weekly_quota) * 100) if weekly_quota > 0 else 0
+            w_colour = RED if w_pct >= 90 else (YELLOW if w_pct >= 70 else GREEN)
+
+            line3 = f"24h {d_colour}{d_pct}%{RESET}{GREY} (est. ${cost_24h:.2f}){RESET} {GREY}|{RESET} 7d {w_colour}{w_pct}%{RESET}{GREY} (est. ${cost_7d:.2f}){RESET}"
+
+        if line3:
+            return f"  {line1}\n  {line2}\n  {line3}"
         return f"  {line1}\n  {line2}"
     except Exception as e:
         return f"  {GREY}statusline: error parsing transcript ({str(e)}){RESET}"
@@ -397,6 +536,26 @@ def get_claude_status_from_log(log_path, cwd):
         if show_cost:
             line2 += f" | {GREY}${total_cost:.2f}{RESET}"
 
+        # Generate Line 3: 24h and 7d limit / quota status
+        show_rate_limits = os.environ.get("CC_SHOW_RATE_LIMITS", "1") == "1"
+        line3 = ""
+        if show_rate_limits:
+            claude_dir_path = Path(os.environ.get("CLAUDE_DIR", Path.home() / ".claude"))
+            turns_24h, turns_7d, cost_24h, cost_7d = get_claude_quota_usage(claude_dir_path)
+
+            daily_quota = int(os.environ.get("CLAUDE_DAILY_TURN_QUOTA", 100))
+            weekly_quota = int(os.environ.get("CLAUDE_WEEKLY_TURN_QUOTA", 500))
+
+            d_pct = int((turns_24h / daily_quota) * 100) if daily_quota > 0 else 0
+            d_colour = RED if d_pct >= 90 else (YELLOW if d_pct >= 70 else GREEN)
+
+            w_pct = int((turns_7d / weekly_quota) * 100) if weekly_quota > 0 else 0
+            w_colour = RED if w_pct >= 90 else (YELLOW if w_pct >= 70 else GREEN)
+
+            line3 = f"24h {d_colour}{d_pct}%{RESET}{GREY} (est. ${cost_24h:.2f}){RESET} {GREY}|{RESET} 7d {w_colour}{w_pct}%{RESET}{GREY} (est. ${cost_7d:.2f}){RESET}"
+
+        if line3:
+            return f"  {line1}\n  {line2}\n  {line3}"
         return f"  {line1}\n  {line2}"
     except Exception as e:
         return f"  {GREY}statusline: error parsing Claude log ({str(e)}){RESET}"

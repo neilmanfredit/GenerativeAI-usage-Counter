@@ -1,0 +1,296 @@
+#!/usr/bin/env python3
+# konsole-claude-counter — install.py
+#
+# A platform-agnostic, pure-Python installer for the Claude Code statusline
+# and Gemini CLI custom Corporate theme and hooks. This script works natively
+# on Linux (Debian, Arch), macOS, and Windows without external dependencies (like bash or jq).
+
+import os
+import sys
+import json
+import shutil
+import time
+from pathlib import Path
+
+def print_step(msg):
+    print(f"\033[38;5;178m•\033[0m {msg}")
+
+def print_success(msg):
+    print(f"\033[32m✔\033[0m {msg}")
+
+def print_error(msg):
+    print(f"\033[31m✘\033[0m {msg}", file=sys.stderr)
+
+def backup_file(file_path):
+    if file_path.exists():
+        backup_path = file_path.with_suffix(f".json.bak.{int(time.time())}")
+        try:
+            shutil.copy2(file_path, backup_path)
+            print_step(f"Created backup of existing configuration: {backup_path.name}")
+        except Exception as e:
+            print_error(f"Failed to create backup of {file_path.name}: {e}")
+
+def main():
+    print("\n\033[1;38;5;178m┌────────────────────────────────────────────────────────┐\033[0m")
+    print("\033[1;38;5;178m│       KONSOLE CLAUDE COUNTER — UNIVERSAL INSTALLER     │\033[0m")
+    print("\033[1;38;5;178m└────────────────────────────────────────────────────────┘\033[0m\n")
+
+    # ---- Establish standard directory paths ------------------------
+    home = Path.home()
+    claude_dir = Path(os.environ.get("CLAUDE_DIR", home / ".claude"))
+    gemini_dir = Path(os.environ.get("GEMINI_CLI_HOME", home / ".gemini"))
+    local_bin_dir = home / ".local" / "bin"
+
+    # Source files in current working directory
+    current_dir = Path(__file__).parent.resolve()
+    python_src = current_dir / "statusline.py"
+
+    if not python_src.exists():
+        print_error(f"Error: Could not find 'statusline.py' in current directory ({current_dir})")
+        sys.exit(1)
+
+    # Detect execution environment details
+    is_windows = os.name == "nt"
+    python_cmd = "python" if is_windows else "python3"
+
+    print_step(f"Detected Operating System: {'Windows' if is_windows else 'POSIX (' + sys.platform + ')'}")
+    print_step(f"User Home Directory: {home}")
+
+    # Determine if targets are present on machine
+    has_claude = shutil.which("claude") is not None or claude_dir.exists()
+    has_gemini = shutil.which("gemini") is not None or gemini_dir.exists()
+
+    if not has_claude and not has_gemini:
+        print_step("Neither 'claude' nor 'gemini' CLI binaries were detected.")
+        print_step("Configuring both environments as standard targets.")
+        has_claude = True
+        has_gemini = True
+
+    # ---- 1. Install Claude Code Integration ------------------------
+    if has_claude:
+        print("\n\033[1;36m[Claude Code Configuration]\033[0m")
+        try:
+            claude_dir.mkdir(parents=True, exist_ok=True)
+            
+            # Copy backend statusline.py
+            claude_python_dest = claude_dir / "statusline.py"
+            shutil.copy2(python_src, claude_python_dest)
+            
+            # Set executable permissions on Unix systems
+            if not is_windows:
+                try:
+                    claude_python_dest.chmod(0o755)
+                except Exception:
+                    pass
+            print_success(f"Copied statusline.py backend -> {claude_python_dest}")
+
+            # Generate and write OS-appropriate wrapper
+            if is_windows:
+                claude_wrapper_dest = claude_dir / "konsole-claude-counter.bat"
+                with open(claude_wrapper_dest, "w", encoding="utf-8") as f:
+                    f.write(f'@echo off\npython "%~dp0statusline.py" %*\n')
+                print_success(f"Generated Windows CMD wrapper -> {claude_wrapper_dest}")
+                statusline_cmd_val = str(claude_wrapper_dest)
+            else:
+                claude_wrapper_dest = claude_dir / "konsole-claude-counter.sh"
+                with open(claude_wrapper_dest, "w", encoding="utf-8") as f:
+                    f.write(f'#!/bin/sh\nexec python3 "$(dirname "$0")/statusline.py" "$@"\n')
+                try:
+                    claude_wrapper_dest.chmod(0o755)
+                except Exception:
+                    pass
+                print_success(f"Generated POSIX shell wrapper -> {claude_wrapper_dest}")
+                statusline_cmd_val = str(claude_wrapper_dest)
+
+            # Update settings.json safely using standard json module
+            claude_settings = claude_dir / "settings.json"
+            backup_file(claude_settings)
+
+            settings_data = {}
+            if claude_settings.exists():
+                try:
+                    with open(claude_settings, "r", encoding="utf-8") as f:
+                        settings_data = json.load(f)
+                except Exception as e:
+                    print_step(f"Warning: Failed to parse existing Claude settings.json ({e}). Creating fresh.")
+
+            settings_data["statusLine"] = {
+                "type": "command",
+                "command": statusline_cmd_val,
+                "padding": 0
+            }
+
+            with open(claude_settings, "w", encoding="utf-8") as f:
+                json.dump(settings_data, f, indent=4)
+            print_success(f"Successfully configured Claude settings -> {claude_settings}")
+
+        except Exception as e:
+            print_error(f"Failed to configure Claude Code integration: {e}")
+
+    # ---- 2. Install Gemini CLI Integration -------------------------
+    if has_gemini:
+        print("\n\033[1;35m[Gemini CLI Configuration]\033[0m")
+        try:
+            gemini_dir.mkdir(parents=True, exist_ok=True)
+
+            # Copy backend statusline.py
+            gemini_python_dest = gemini_dir / "statusline.py"
+            shutil.copy2(python_src, gemini_python_dest)
+            if not is_windows:
+                try:
+                    gemini_python_dest.chmod(0o755)
+                except Exception:
+                    pass
+            print_success(f"Copied statusline.py backend -> {gemini_python_dest}")
+
+            # Update settings.json safely
+            gemini_settings = gemini_dir / "settings.json"
+            backup_file(gemini_settings)
+
+            settings_data = {}
+            if gemini_settings.exists():
+                try:
+                    with open(gemini_settings, "r", encoding="utf-8") as f:
+                        settings_data = json.load(f)
+                except Exception as e:
+                    print_step(f"Warning: Failed to parse existing Gemini settings.json ({e}). Creating fresh.")
+
+            # Inject Corporate styling / themes
+            if "ui" not in settings_data:
+                settings_data["ui"] = {}
+            
+            settings_data["ui"]["theme"] = "Corporate"
+            
+            if "customThemes" not in settings_data["ui"]:
+                settings_data["ui"]["customThemes"] = {}
+
+            settings_data["ui"]["customThemes"]["Corporate"] = {
+                "name": "Corporate",
+                "type": "custom",
+                "background": {"primary": "#0d1b3e"},
+                "text": {"primary": "#ffffff", "secondary": "#4a5568", "accent": "#c8a82c"},
+                "border": {"default": "#e2e8f0", "focused": "#c8a82c"},
+                "status": {"success": "#b8bb26", "warning": "#fabd2f", "error": "#fb4934"}
+            }
+            settings_data["ui"]["hideFooter"] = False
+            
+            if "footer" not in settings_data["ui"]:
+                settings_data["ui"]["footer"] = {}
+
+            settings_data["ui"]["footer"].update({
+                "showLabels": True,
+                "hideCWD": False,
+                "hideModelInfo": False,
+                "hideContextPercentage": False
+            })
+
+            # Inject Hooks for live statusline integration in Gemini
+            if "hooks" not in settings_data:
+                settings_data["hooks"] = {}
+
+            # Build command to execute Python statusline script
+            # Path should use forward slashes even on Windows for settings.json standard compatibility
+            statusline_py_path = str(gemini_python_dest).replace("\\", "/")
+            hook_cmd = f'{python_cmd} "{statusline_py_path}"'
+
+            settings_data["hooks"]["SessionStart"] = {
+                "type": "command",
+                "command": hook_cmd
+            }
+            settings_data["hooks"]["AfterAgent"] = {
+                "type": "command",
+                "command": hook_cmd
+            }
+
+            with open(gemini_settings, "w", encoding="utf-8") as f:
+                json.dump(settings_data, f, indent=4)
+            print_success(f"Successfully configured Gemini theme, footer options, and hooks -> {gemini_settings}")
+
+        except Exception as e:
+            print_error(f"Failed to configure Gemini CLI integration: {e}")
+
+    # ---- 3. Create Local Command Line Utility ----------------------
+    print("\n\033[1;33m[Unified CLI Utility Installation]\033[0m")
+    try:
+        local_bin_dir.mkdir(parents=True, exist_ok=True)
+        
+        if is_windows:
+            report_script_dest = local_bin_dir / "cognitive-report.bat"
+            with open(report_script_dest, "w", encoding="utf-8") as f:
+                f.write(
+                    f'@echo off\n'
+                    f'if exist "%USERPROFILE%\\.gemini\\statusline.py" (\n'
+                    f'    python "%USERPROFILE%\\.gemini\\statusline.py" %*\n'
+                    f') else if exist "%USERPROFILE%\\.claude\\statusline.py" (\n'
+                    f'    python "%USERPROFILE%\\.claude\\statusline.py" %*\n'
+                    f') else (\n'
+                    f'    echo Error: statusline.py is not installed in .gemini or .claude.\n'
+                    f'    exit /b 1\n'
+                    f')\n'
+                )
+            print_success(f"Installed Windows batch CLI shortcut -> {report_script_dest}")
+        else:
+            report_script_dest = local_bin_dir / "cognitive-report"
+            with open(report_script_dest, "w", encoding="utf-8") as f:
+                f.write(
+                    f'#!/bin/sh\n'
+                    f'# cognitive-report — A unified AI usage and cost reporter.\n\n'
+                    f'if [ -f "$HOME/.gemini/statusline.py" ]; then\n'
+                    f'    exec {python_cmd} "$HOME/.gemini/statusline.py" "$@"\n'
+                    f'elif [ -f "$HOME/.claude/statusline.py" ]; then\n'
+                    f'    exec {python_cmd} "$HOME/.claude/statusline.py" "$@"\n'
+                    f'else\n'
+                    f'    echo "Error: statusline.py is not installed in ~/.gemini/ or ~/.claude/" >&2\n'
+                    f'    exit 1\n'
+                    f'fi\n'
+                )
+            try:
+                report_script_dest.chmod(0o755)
+            except Exception:
+                pass
+            print_success(f"Installed POSIX CLI shortcut -> {report_script_dest}")
+
+    except Exception as e:
+        print_error(f"Failed to set up unified CLI report utility: {e}")
+
+    # ---- Installation Wrap-up --------------------------------------
+    print("\n\033[1;32m┌────────────────────────────────────────────────────────┐\033[0m")
+    print("\033[1;32m│              INSTALLATION COMPLETED SUCCESS!           │\033[0m")
+    print("\033[1;32m└────────────────────────────────────────────────────────┘\033[0m\n")
+
+    if has_claude:
+        print("• \033[1mClaude Code\033[0m: Launch or restart a session ('claude') to see the real-time statusline.")
+    if has_gemini:
+        print("• \033[1mGemini CLI\033[0m: Default 'Corporate' theme and session/rate statusline hooks are fully enabled.")
+    print("• \033[1mUnified report\033[0m: Run 'cognitive-report' to generate your corporate resource dashboard.")
+    
+    # Path warning for users
+    path_checked = False
+    path_env = os.environ.get("PATH", "")
+    local_bin_str = str(local_bin_dir)
+    
+    if is_windows:
+        # Check if %USERPROFILE%\.local\bin is in PATH
+        userprofile = os.environ.get("USERPROFILE", "")
+        win_local_bin = f"{userprofile}\\.local\\bin"
+        if win_local_bin.lower() in path_env.lower() or "%USERPROFILE%\\.local\\bin".lower() in path_env.lower():
+            path_checked = True
+    else:
+        # Check if ~/.local/bin or $HOME/.local/bin is in PATH
+        home_local_bin = f"{home}/.local/bin"
+        if home_local_bin in path_env or "~/.local/bin" in path_env:
+            path_checked = True
+
+    if not path_checked:
+        print("\n\033[1;33m⚠️  PATH Configuration Notice:\033[0m")
+        if is_windows:
+            print(f"  The directory '{local_bin_dir}' is not detected in your Path environment variable.")
+            print("  Please add it to your Path so you can run 'cognitive-report' from any command prompt.")
+        else:
+            print(f"  The directory '{local_bin_dir}' is not detected in your $PATH.")
+            print("  To run 'cognitive-report' globally, add the following to your profile (~/.bashrc or ~/.zshrc):")
+            print("    export PATH=\"$HOME/.local/bin:$PATH\"")
+    print()
+
+if __name__ == "__main__":
+    main()
