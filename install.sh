@@ -133,103 +133,42 @@ fi
 # ---- Gemini CLI Installation -------------------------------------
 
 if [ "$HAS_GEMINI" -eq 1 ]; then
-	echo "Configuring Gemini CLI integration..."
-	mkdir -p "$GEMINI_DIR"
-	cp "$PYTHON_SRC" "$GEMINI_PYTHON_DEST"
-	chmod +x "$GEMINI_PYTHON_DEST"
-	echo "  • Installed Gemini backend -> $GEMINI_PYTHON_DEST"
+        echo "Configuring Gemini CLI integration..."
+        mkdir -p "$GEMINI_DIR"
+        cp "$PYTHON_SRC" "$GEMINI_PYTHON_DEST"
+        chmod +x "$GEMINI_PYTHON_DEST"
+        echo "  • Installed Gemini backend -> $GEMINI_PYTHON_DEST"
 
-	# Register the Corporate theme inside settings.json
-	if [ -f "$GEMINI_SETTINGS" ]; then
-		cp "$GEMINI_SETTINGS" "${GEMINI_SETTINGS}.bak.$(date +%s)"
-		echo "  • Backed up existing Gemini settings.json"
-		TMP=$(mktemp)
-		jq --arg cmd "$GEMINI_PYTHON_DEST" '
-			.ui.theme = "Corporate" |
-			.ui.customThemes.Corporate = {
-				"name": "Corporate",
-				"type": "custom",
-				"background": { "primary": "#0d1b3e" },
-				"text": { "primary": "#ffffff", "secondary": "#4a5568", "accent": "#c8a82c" },
-				"border": { "default": "#e2e8f0", "focused": "#c8a82c" },
-				"status": { "success": "#b8bb26", "warning": "#fabd2f", "error": "#fb4934" }
-			} |
-			.hooks.SessionStart = [
-				{
-					"matcher": "startup",
-					"hooks": [
-						{
-							"name": "statusline",
-							"type": "command",
-							"command": ("python3 " + $cmd),
-							"description": "Displays the compact AI usage status on session start."
-						}
-					]
-				}
-			] |
-			.hooks.AfterAgent = [
-				{
-					"matcher": ".*",
-					"hooks": [
-						{
-							"name": "statusline",
-							"type": "command",
-							"command": ("python3 " + $cmd),
-							"description": "Displays the compact AI usage status line after each turn."
-						}
-					]
-				}
-			]
-		' "$GEMINI_SETTINGS" > "$TMP"
-		mv "$TMP" "$GEMINI_SETTINGS"
-	else
-		jq -n --arg cmd "$GEMINI_PYTHON_DEST" '
-			{
-				"ui": {
-					"theme": "Corporate",
-					"customThemes": {
-						"Corporate": {
-							"name": "Corporate",
-							"type": "custom",
-							"background": { "primary": "#0d1b3e" },
-							"text": { "primary": "#ffffff", "secondary": "#4a5568", "accent": "#c8a82c" },
-							"border": { "default": "#e2e8f0", "focused": "#c8a82c" },
-							"status": { "success": "#b8bb26", "warning": "#fabd2f", "error": "#fb4934" }
-						}
-					}
-				},
-				"hooks": {
-					"SessionStart": [
-						{
-							"matcher": "startup",
-							"hooks": [
-								{
-									"name": "statusline",
-									"type": "command",
-									"command": ("python3 " + $cmd),
-									"description": "Displays the compact AI usage status on session start."
-								}
-							]
-						}
-					],
-					"AfterAgent": [
-						{
-							"matcher": ".*",
-							"hooks": [
-								{
-									"name": "statusline",
-									"type": "command",
-									"command": ("python3 " + $cmd),
-									"description": "Displays the compact AI usage status line after each turn."
-								}
-							]
-						}
-					]
-				}
-			}
-		' > "$GEMINI_SETTINGS"
-	fi
-	echo "  • Updated $GEMINI_SETTINGS with Corporate brand theme and SessionStart hook"
+        # Register the Corporate theme inside settings.json
+        if [ -f "$GEMINI_SETTINGS" ]; then
+                cp "$GEMINI_SETTINGS" "${GEMINI_SETTINGS}.bak.$(date +%s)"
+                echo "  • Backed up existing Gemini settings.json"
+                TMP=$(mktemp)
+                jq --arg cmd "$GEMINI_PYTHON_DEST" '
+                        .ui.theme = "Corporate" |
+                        .ui.customThemes.Corporate = {"name": "Corporate", "type": "custom", "background": {"primary": "#0d1b3e"}, "text": {"primary": "#ffffff", "secondary": "#4a5568", "accent": "#c8a82c"}, "border": {"default": "#e2e8f0", "focused": "#c8a82c"}, "status": {"success": "#b8bb26", "warning": "#fabd2f", "error": "#fb4934"}}
+                ' "$GEMINI_SETTINGS" > "$TMP"
+                mv "$TMP" "$GEMINI_SETTINGS"
+        else
+                jq -n --arg cmd "$GEMINI_PYTHON_DEST" '
+                        {
+                                "ui": {
+                                        "theme": "Corporate",
+                                        "customThemes": {
+                                                "Corporate": {
+                                                        "name": "Corporate",
+                                                        "type": "custom",
+                                                        "background": {"primary": "#0d1b3e"},
+                                                        "text": {"primary": "#ffffff", "secondary": "#4a5568", "accent": "#c8a82c"},
+                                                        "border": {"default": "#e2e8f0", "focused": "#c8a82c"},
+                                                        "status": {"success": "#b8bb26", "warning": "#fabd2f", "error": "#fb4934"}
+                                                }
+                                        }
+                                }
+                        }
+                ' > "$GEMINI_SETTINGS"
+        fi
+        echo "  • Updated $GEMINI_SETTINGS with Corporate brand theme"
 fi
 
 # ---- Local Command Line Utility ----------------------------------

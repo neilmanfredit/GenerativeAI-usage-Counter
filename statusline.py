@@ -77,11 +77,11 @@ def run_statusline():
     try:
         input_str = sys.stdin.read()
         if not input_str.strip():
-            print(f"{GREY}context: warming up…{RESET}")
+            print(f"  {GREY}context: warming up…{RESET}")
             return
         data = json.loads(input_str)
     except Exception:
-        print(f"{GREY}context: warming up…{RESET}")
+        print(f"  {GREY}context: warming up…{RESET}")
         return
     run_statusline_with_data(data)
 
@@ -203,17 +203,17 @@ def run_statusline_with_data(data):
             line3 = f"{GREY}usage limits: warming up…{RESET}"
 
     # Output standard formatted lines
-    print(line1)
-    print(line2)
+    print("  " + line1)
+    print("  " + line2)
     if line3:
-        print(line3)
+        print("  " + line3)
 
 def get_gemini_status_from_transcript(transcript_path, cwd):
     """Parses Gemini CLI transcript file to return a compact status line."""
     try:
         path = Path(transcript_path)
         if not path.exists():
-            return f"{GREY}context: warming up…{RESET}"
+            return f"  {GREY}context: warming up…{RESET}"
 
         turns = []
         with open(path, "r", encoding="utf-8") as f:
@@ -226,7 +226,7 @@ def get_gemini_status_from_transcript(transcript_path, cwd):
                     pass
 
         if not turns:
-            return f"{GREY}context: warming up…{RESET}"
+            return f"  {GREY}context: warming up…{RESET}"
 
         last_turn = turns[-1]
         tokens = last_turn.get("tokens", {})
@@ -305,16 +305,16 @@ def get_gemini_status_from_transcript(transcript_path, cwd):
         if show_cost:
             line2 += f" | {GREY}${total_cost:.4f}{RESET}"
 
-        return f"{line1}\n{line2}"
+        return f"  {line1}\n  {line2}"
     except Exception as e:
-        return f"{GREY}statusline: error parsing transcript ({str(e)}){RESET}"
+        return f"  {GREY}statusline: error parsing transcript ({str(e)}){RESET}"
 
 def get_claude_status_from_log(log_path, cwd):
     """Parses Claude Code project log file to return a compact status line."""
     try:
         path = Path(log_path)
         if not path.exists():
-            return f"{GREY}context: warming up…{RESET}"
+            return f"  {GREY}context: warming up…{RESET}"
 
         turns = []
         with open(path, "r", encoding="utf-8") as f:
@@ -329,7 +329,7 @@ def get_claude_status_from_log(log_path, cwd):
                     pass
 
         if not turns:
-            return f"{GREY}context: warming up…{RESET}"
+            return f"  {GREY}context: warming up…{RESET}"
 
         last_turn = turns[-1]
 
@@ -397,9 +397,9 @@ def get_claude_status_from_log(log_path, cwd):
         if show_cost:
             line2 += f" | {GREY}${total_cost:.2f}{RESET}"
 
-        return f"{line1}\n{line2}"
+        return f"  {line1}\n  {line2}"
     except Exception as e:
-        return f"{GREY}statusline: error parsing Claude log ({str(e)}){RESET}"
+        return f"  {GREY}statusline: error parsing Claude log ({str(e)}){RESET}"
 
 def get_latest_session_for_cwd(cwd, exclude_path=None):
     """Finds the most recently modified active session log file for the cwd, optionally excluding a path."""
@@ -496,7 +496,7 @@ def run_compact_statusline_standalone(cwd=None):
         cwd = os.getcwd()
     latest_file, tool = get_latest_session_for_cwd(cwd)
     if not latest_file:
-        print(f"{GREY}context: warming up…{RESET}")
+        print(f"  {GREY}context: warming up…{RESET}")
         return
 
     if tool == "gemini":
@@ -504,7 +504,7 @@ def run_compact_statusline_standalone(cwd=None):
     elif tool == "claude":
         print(get_claude_status_from_log(latest_file, cwd))
     else:
-        print(f"{GREY}context: warming up…{RESET}")
+        print(f"  {GREY}context: warming up…{RESET}")
 
 def run_standalone():
     """Standalone dashboard mode summarizing cognitive resource usage."""
@@ -742,12 +742,12 @@ def main():
         input_str = sys.stdin.read()
         if not input_str.strip():
             # Warming up for Claude Code
-            print(f"{GREY}context: warming up…{RESET}")
+            print(f"  {GREY}context: warming up…{RESET}")
             return
         data = json.loads(input_str)
     except Exception:
         # Fallback to warming up if we can't parse or read
-        print(f"{GREY}context: warming up…{RESET}")
+        print(f"  {GREY}context: warming up…{RESET}")
         return
 
     # Check if this is a Gemini CLI hook

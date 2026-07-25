@@ -151,6 +151,9 @@ class TestStatuslineFallback(unittest.TestCase):
             f.write(json.dumps({"id": "2", "type": "gemini", "model": "flash", "tokens": {"input": 50000, "output": 1000, "cached": 5000}}) + "\n")
             
         status = statusline.get_gemini_status_from_transcript(transcript, cwd)
+        # Verify that each line starts with exactly two spaces of padding
+        for line in status.splitlines():
+            self.assertTrue(line.startswith("  "))
         # Should show display name, directory name, progress bar, percentage, token usage, and cost
         self.assertIn("[Gemini Flash]", status)
         self.assertIn("konsole-claude-counter", status)
@@ -186,6 +189,9 @@ class TestStatuslineFallback(unittest.TestCase):
             f.write(json.dumps({"message": {"id": "1", "usage": {"input_tokens": 10000, "output_tokens": 500, "cache_creation_input_tokens": 1000, "cache_read_input_tokens": 5000}}}) + "\n")
             
         status = statusline.get_claude_status_from_log(log, cwd)
+        # Verify that each line starts with exactly two spaces of padding
+        for line in status.splitlines():
+            self.assertTrue(line.startswith("  "))
         self.assertIn("[Claude Sonnet]", status)
         self.assertIn("konsole-claude-counter", status)
         self.assertIn(" 5% ", status)  # 10k out of 200k is 5%
