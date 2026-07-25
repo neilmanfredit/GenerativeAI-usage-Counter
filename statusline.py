@@ -930,6 +930,10 @@ def main():
                 else:
                     status_text = f"{GREY}context: warming up…{RESET}"
 
+            # Print to stderr so that Gemini CLI displays the statusline inline in the terminal
+            sys.stderr.write(status_text + "\n")
+            sys.stderr.flush()
+
             print(json.dumps({
                 "systemMessage": status_text
             }))
