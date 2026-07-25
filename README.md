@@ -4,7 +4,7 @@ A unified, lightweight usage and counter statusline engine for both **Claude Cod
 
 This utility is completely **platform-agnostic** (compatible with Linux Debian/Arch, macOS, and Windows) and **session-agnostic** (automatically parsing active directories). It serves four distinct functions:
 1. **Live statusLine Mode (Claude Code):** Hooks directly into Claude Code's native `statusLine` command interface to show real-time context window usage, branch git changes, session cost, and 5h/7d rate-limits in your terminal.
-2. **Interactive Live Hooks (Gemini CLI):** Integrates with Gemini CLI's `SessionStart` and `AfterAgent` hook architecture to output a beautiful 3-line real-time statusline in the terminal, including local folder, git branch details, colour-coded context usage, session costs, and rolling 24h/7d cumulative turn quotas.
+2. **Interactive Live Hooks (Gemini CLI):** Integrates with Gemini CLI's `SessionStart` and `AfterAgent` hook architecture. It outputs a beautiful 3-line real-time statusline directly to `stderr` for perfect inline rendering in the terminal (displaying the active folder, git branch status, colour-coded context usage, session cost, and rolling 24h/7d cumulative turn quotas) while passing a compliant JSON payload.
 3. **Branded Gemini CLI Theme:** Sets up a professional, board-ready corporate theme matching the custom brand design standards (`#0d1b3e` and `#c8a82c`) in your Gemini CLI settings.
 4. **Standalone Executive Report:** A command-line dashboard (`cognitive-report`) that recursively aggregates logs across both toolsets (`~/.claude/` and `~/.gemini/`) to produce an executive cognitive allocation report.
 
@@ -67,7 +67,7 @@ npm install -g @google/gemini-cli
 
 Clone this repository and run the automated installer:
 ```bash
-git clone git@github.com:your-username/konsole-claude-counter.git
+git clone git@github.com:neilmanfredit/konsole-claude-counter.git
 cd konsole-claude-counter
 
 # On Linux and macOS:
