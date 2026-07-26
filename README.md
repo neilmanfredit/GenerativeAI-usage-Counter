@@ -22,6 +22,15 @@ The live statusline renders directly beneath your active CLI prompts:
 #### Claude Code (Charcoal Theme)
 ![Claude Code statusLine](docs/claude_statusline.png)
 
+### Real-Time Logs Integration (GitHub Copilot, ChatGPT, & Codex)
+Copilot and ChatGPT/Codex log integrations are automatically traced and displayed in the Standalone Dashboard:
+
+#### Visual Studio / VS Code (GitHub Copilot Logs)
+![GitHub Copilot VS Code Logs](docs/copilot_vscode.png)
+
+#### ChatGPT & Codex (Local Session Histories)
+![ChatGPT Session History](docs/chatgpt_session.png)
+
 
 ---
 

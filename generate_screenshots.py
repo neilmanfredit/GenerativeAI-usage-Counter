@@ -270,6 +270,50 @@ def create_report_screenshot(font_path, output_dir):
     img.save(output_dir / "cognitive_report.png", "PNG")
     print(f"Generated {output_dir / 'cognitive_report.png'}")
 
+def create_copilot_screenshot(font_path, output_dir):
+    """Creates a beautiful mock window representing VS Code / Visual Studio Copilot log console."""
+    title = "Visual Studio Code — Output (GitHub Copilot)"
+    
+    lines_data = [
+        [("[2026-07-26 13:14:02.124] [INFO] [default] Requesting completion for statusline.py", COLOR_GREY_TEXT, False)],
+        [("[2026-07-26 13:14:02.341] [INFO] [default] Sending prompt to Copilot API...", COLOR_GREY_TEXT, False)],
+        [("[2026-07-26 13:14:02.812] [INFO] [telemetry] Logged request metrics:", COLOR_BLUE, False)],
+        parse_ansi_line('    {', default_color=COLOR_PURE_WHITE),
+        parse_ansi_line('      "model": "gpt-4o",', default_color=COLOR_PURE_WHITE),
+        parse_ansi_line('      "prompt_tokens": 1250,', COLOR_GREEN),
+        parse_ansi_line('      "completion_tokens": 420,', COLOR_YELLOW),
+        parse_ansi_line('      "total_tokens": 1670', COLOR_BLUE),
+        parse_ansi_line('    }', default_color=COLOR_PURE_WHITE),
+        [("[2026-07-26 13:14:02.825] [INFO] [default] Received 1 completion suggestion.", COLOR_GREEN, True)],
+        [("[2026-07-26 13:14:02.828] [INFO] [default] Suggestion accepted by user.", COLOR_GREEN, True)]
+    ]
+    
+    img = draw_terminal_window(800, 310, title, lines_data, font_path, COLOR_CHARCOAL_BG, COLOR_CHARCOAL_HDR)
+    img.save(output_dir / "copilot_vscode.png", "PNG")
+    print(f"Generated {output_dir / 'copilot_vscode.png'}")
+
+def create_chatgpt_screenshot(font_path, output_dir):
+    """Creates a beautiful mock window representing ChatGPT ~/.openai/ history session files."""
+    title = "chatgpt — ~/.openai/session-817d792.json"
+    
+    lines_data = [
+        parse_ansi_line('{', default_color=COLOR_PURE_WHITE),
+        parse_ansi_line('  "session_id": "sess_817d792",', default_color=COLOR_PURE_WHITE),
+        parse_ansi_line('  "cwd": "/home/nixadmin/repos/GenerativeAI-usage-Counter",', COLOR_ACCENT_GOLD),
+        parse_ansi_line('  "timestamp": "2026-07-26T13:14:27Z",', default_color=COLOR_PURE_WHITE),
+        parse_ansi_line('  "model": "gpt-4o",', default_color=COLOR_PURE_WHITE),
+        parse_ansi_line('  "usage": {', default_color=COLOR_PURE_WHITE),
+        parse_ansi_line('    "prompt_tokens": 4500,', COLOR_GREEN),
+        parse_ansi_line('    "completion_tokens": 1500,', COLOR_YELLOW),
+        parse_ansi_line('    "total_tokens": 6000', COLOR_BLUE),
+        parse_ansi_line('  }', default_color=COLOR_PURE_WHITE),
+        parse_ansi_line('}', default_color=COLOR_PURE_WHITE)
+    ]
+    
+    img = draw_terminal_window(800, 310, title, lines_data, font_path, COLOR_CHARCOAL_BG, COLOR_CHARCOAL_HDR)
+    img.save(output_dir / "chatgpt_session.png", "PNG")
+    print(f"Generated {output_dir / 'chatgpt_session.png'}")
+
 def main():
     output_dir = Path(__file__).parent.resolve() / "docs"
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -282,6 +326,8 @@ def main():
         
     create_claude_screenshot(font_path, output_dir)
     create_report_screenshot(font_path, output_dir)
+    create_copilot_screenshot(font_path, output_dir)
+    create_chatgpt_screenshot(font_path, output_dir)
     
     print("\n✔ All screenshots programmatically generated inside docs/ successfully!")
 
