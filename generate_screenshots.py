@@ -195,36 +195,6 @@ def create_claude_screenshot(font_path, output_dir):
     img.save(output_dir / "claude_statusline.png", "PNG")
     print(f"Generated {output_dir / 'claude_statusline.png'}")
 
-def create_gemini_screenshot(font_path, output_dir):
-    """Creates a beautiful mock terminal of Gemini CLI statusline integration under Corporate Theme."""
-    title = "gemini — Konsolecode@workspace: ~/repos/GenerativeAI-usage-Counter"
-    
-    # Theme overrides for Gemini Corporate styling
-    gold = COLOR_ACCENT_GOLD
-    white = COLOR_PURE_WHITE
-    grey = COLOR_MUTED_TEXT # On navy BG, a nicer secondary color or grey is good
-    light_grey = (160, 174, 192)
-    
-    lines_data = [
-        [("Konsolecode@workspace:~/repos/GenerativeAI-usage-Counter$ ", COLOR_GREEN, True), ("gemini", white, False)],
-        [("Gemini CLI ", gold, True), ("v1.4.1 — Corporate Executive Console", light_grey, False)],
-        [("Connected using Secure API Key.", light_grey, False)],
-        [("", white, False)],
-        [("gemini > ", gold, True), ("What is the current cognitive resource allocation?", white, False)],
-        [("Gathering details from local tracking files...", light_grey, False)],
-        [("", white, False)],
-        # Gemini statusline hooks
-        parse_ansi_line("\x1b[38;5;178m[Gemini Flash 1.5]\x1b[0m \x1b[90m|\x1b[0m 📁 GenerativeAI-usage-Counter \x1b[90m|\x1b[0m 🌿 main \x1b[32m+3\x1b[0m", default_color=white),
-        parse_ansi_line("\x1b[32m██░░░░░░░░\x1b[0m 22% (225k/1.0M) \x1b[90m|\x1b[0m \x1b[90m$0.02\x1b[0m", default_color=white),
-        parse_ansi_line("5h \x1b[32m2%\x1b[0m\x1b[90m (4h51m)\x1b[0m \x1b[90m|\x1b[0m 7d \x1b[32m4%\x1b[0m\x1b[90m (6d22h)\x1b[0m", default_color=white),
-        [("", white, False)],
-        [("gemini > ", gold, True)]
-    ]
-    
-    img = draw_terminal_window(800, 310, title, lines_data, font_path, COLOR_PRIMARY_NAVY, COLOR_NAVY_HDR)
-    img.save(output_dir / "gemini_statusline.png", "PNG")
-    print(f"Generated {output_dir / 'gemini_statusline.png'}")
-
 def create_report_screenshot(font_path, output_dir):
     """Creates a beautiful mock terminal showing the output of cognitive-report."""
     title = "cognitive-report — Corporate Executive Resource Dashboard"
@@ -311,7 +281,6 @@ def main():
         print("Warning: Could not find system monospaced font. Using fallback.", file=sys.stderr)
         
     create_claude_screenshot(font_path, output_dir)
-    create_gemini_screenshot(font_path, output_dir)
     create_report_screenshot(font_path, output_dir)
     
     print("\n✔ All screenshots programmatically generated inside docs/ successfully!")
