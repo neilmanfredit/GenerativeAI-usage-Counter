@@ -5,7 +5,6 @@ A unified, lightweight usage and counter statusline engine for **Claude Code**, 
 This utility is completely **platform-agnostic** (compatible with Linux Debian/Arch, macOS, and Windows) and **session-agnostic** (automatically parsing active directories). It serves four distinct functions:
 1. **Live statusLine Mode (Claude Code):** Hooks directly into Claude Code's native `statusLine` command interface to show real-time context window usage, branch git changes, session cost, and 5h/7d rate-limits in your terminal.
 2. **Interactive Live Hooks (Gemini CLI):** Integrates with Gemini CLI's `SessionStart` and `AfterAgent` hook architecture. It outputs a beautiful 3-line real-time statusline directly to `stderr` for perfect inline rendering in the terminal (displaying the active folder, git branch status, colour-coded context usage, session cost, and rolling 24h/7d cumulative turn quotas) while passing a compliant JSON payload.
-3. **Branded Gemini CLI Theme:** Sets up a professional, board-ready corporate theme matching the custom brand design standards (`#0d1b3e` and `#c8a82c`) in your Gemini CLI settings.
 4. **Standalone Executive Report:** A command-line dashboard (`cognitive-report`) that recursively aggregates logs across all five providers (**Claude Code**, **Gemini CLI**, **ChatGPT**, **Codex**, and **GitHub Copilot**) using standard log and extension folders to produce an executive cognitive allocation report.
 
 ---
@@ -23,8 +22,6 @@ The live statusline renders directly beneath your active CLI prompts:
 #### Claude Code (Charcoal Theme)
 ![Claude Code statusLine](docs/claude_statusline.png)
 
-#### Gemini CLI (Corporate Theme with Gold/Navy Accents)
-![Gemini CLI statusLine](docs/gemini_statusline.png)
 
 ---
 
@@ -33,7 +30,6 @@ The live statusline renders directly beneath your active CLI prompts:
 - **Unified Resource Tracking:** Parses and de-duplicates transaction turns for Claude Code (JSONL project logs), Gemini CLI (JSON/JSONL logs), ChatGPT JSON session history (`~/.openai/`), Codex JSON session history (`~/.codex/`), and GitHub Copilot telemetry logs.
 - **Executive Cognitive Reports:** Detailed summary of active sessions, total token volumes (input, output, cache-write, cache-read), and estimated costs for each platform.
 - **Project Allocation Analysis:** Breakdowns of your resource consumption sorted by filesystem directory and AI tool.
-- **Corporate Styling (Gemini CLI):** Registers the custom `Corporate` theme in `~/.gemini/settings.json`, applying corporate navy and gold accents to your Gemini terminal.
 - **Interactive Terminal Statuslines (Claude & Gemini):**
   - High-resolution progress bars showing context window usage with adaptive green/yellow/red colour-coding.
   - Rate-limit and rolling turn-limit indicators (with countdown timers for Claude, and rolling 24h/7d historical limit indicators for Gemini).
@@ -79,7 +75,7 @@ python install.py
 
 *This installer automatically detects which tools are available and configures them natively:*
 - **For Claude Code:** Copies the `statusline.py` statistics engine into `~/.claude/` (along with an OS-appropriate command wrapper) and registers it securely inside `~/.claude/settings.json` after making a safety backup.
-- **For Gemini CLI:** Copies `statusline.py` into `~/.gemini/` and registers the elegant, board-ready `Corporate` theme as well as real-time `SessionStart` and `AfterAgent` status hooks inside `~/.gemini/settings.json` after making a safety backup.
+- **For Gemini CLI:** Copies `statusline.py` into `~/.gemini/` and registers real-time `SessionStart` and `AfterAgent` status hooks inside `~/.gemini/settings.json` after making a safety backup.
 - **CLI Command Shortcut:** Places a convenient executable `cognitive-report` (or `cognitive-report.bat` on Windows) in `~/.local/bin/` so you can generate your corporate resource dashboard instantly from any directory.
 
 ---

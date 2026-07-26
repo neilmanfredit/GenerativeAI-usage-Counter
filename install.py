@@ -155,35 +155,6 @@ def main():
                 except Exception as e:
                     print_step(f"Warning: Failed to parse existing Gemini settings.json ({e}). Creating fresh.")
 
-            # Inject Corporate styling / themes
-            if "ui" not in settings_data:
-                settings_data["ui"] = {}
-            
-            settings_data["ui"]["theme"] = "Corporate"
-            
-            if "customThemes" not in settings_data["ui"]:
-                settings_data["ui"]["customThemes"] = {}
-
-            settings_data["ui"]["customThemes"]["Corporate"] = {
-                "name": "Corporate",
-                "type": "custom",
-                "background": {"primary": "#0d1b3e"},
-                "text": {"primary": "#ffffff", "secondary": "#4a5568", "accent": "#c8a82c"},
-                "border": {"default": "#e2e8f0", "focused": "#c8a82c"},
-                "status": {"success": "#b8bb26", "warning": "#fabd2f", "error": "#fb4934"}
-            }
-            settings_data["ui"]["hideFooter"] = False
-            
-            if "footer" not in settings_data["ui"]:
-                settings_data["ui"]["footer"] = {}
-
-            settings_data["ui"]["footer"].update({
-                "showLabels": True,
-                "hideCWD": False,
-                "hideModelInfo": False,
-                "hideContextPercentage": False
-            })
-
             # Inject Hooks for live statusline integration in Gemini
             if "hooks" not in settings_data:
                 settings_data["hooks"] = {}
@@ -302,7 +273,7 @@ def main():
     if has_claude:
         print("• \033[1mClaude Code\033[0m: Launch or restart a session ('claude') to see the real-time statusline.")
     if has_gemini:
-        print("• \033[1mGemini CLI\033[0m: Default 'Corporate' theme and session/rate statusline hooks are fully enabled.")
+        print("• [1mGemini CLI[0m: Session/rate statusline hooks are fully enabled.")
     print("• \033[1mUnified report\033[0m: Run 'cognitive-report' to generate your corporate resource dashboard.")
     
     # Path warning for users

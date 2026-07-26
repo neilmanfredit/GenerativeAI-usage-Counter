@@ -229,50 +229,74 @@ def create_report_screenshot(font_path, output_dir):
     """Creates a beautiful mock terminal showing the output of cognitive-report."""
     title = "cognitive-report — Corporate Executive Resource Dashboard"
     
-    # Standalone output report text with ANSI styling
+    # Standalone output report text with ANSI styling showing all 5 providers
     report_text = """Konsolecode@workspace:~/repos/GenerativeAI-usage-Counter$ cognitive-report
-\x1b[38;5;178m┌────────────────────────────────────────────────────────────────────┐\x1b[0m
-\x1b[38;5;178m│                    AI COGNITIVE RESOURCE REPORT                    │\x1b[0m
-\x1b[38;5;178m└────────────────────────────────────────────────────────────────────┘\x1b[0m
-\x1b[90mReport Date: Saturday, 25 July 2026 — UK System Standard\x1b[0m
+[38;5;178m┌────────────────────────────────────────────────────────────────────┐[0m
+[38;5;178m│                    AI COGNITIVE RESOURCE REPORT                    │[0m
+[38;5;178m└────────────────────────────────────────────────────────────────────┘[0m
+[90mReport Date: Sunday, 26 July 2026 — UK System Standard[0m
 
-\x1b[38;5;178m┌── CLAUDE CODE RESOURCES ──────────────────────────────────────────────┐\x1b[0m
+[38;5;178m┌── CLAUDE CODE RESOURCES ──────────────────────────────────────────────┐[0m
 │  • Active Sessions Tracked: 1                                          │
 │  • Input Tokens Transmitted: 1,245,600                                  │
 │  • Output Tokens Generated:  234,010                                    │
 │  • Cache Creation Volume:   1,120,000                                  │
 │  • Cache Read Hits Volume:   840,000                                    │
-│  • Estimated Claude Cost:    $14.82                                     │
-\x1b[38;5;178m└───────────────────────────────────────────────────────────────────────┘\x1b[0m
+│  • Estimated Claude Cost:    4.82                                     │
+[38;5;178m└───────────────────────────────────────────────────────────────────────┘[0m
 
-\x1b[38;5;178m┌── GEMINI CLI RESOURCES ───────────────────────────────────────────────┐\x1b[0m
+[38;5;178m┌── GEMINI CLI RESOURCES ───────────────────────────────────────────────┐[0m
 │  • Active Sessions Tracked: 5                                          │
 │  • Input Tokens Transmitted: 5,334,731                                  │
 │  • Output Tokens Generated:  21,774                                     │
 │  • Context Cached Volume:    4,400,157                                  │
-│  • Estimated Gemini Cost:    $0.81                                      │
-\x1b[38;5;178m└───────────────────────────────────────────────────────────────────────┘\x1b[0m
+│  • Estimated Gemini Cost:    /usr/bin/bash.81                                      │
+[38;5;178m└───────────────────────────────────────────────────────────────────────┘[0m
 
-\x1b[38;5;178m┌── GLOBAL COGNITIVE ALLOCATION ────────────────────────────────────────┐\x1b[0m
-│  • Total AI Sessions:       6                                          │
-│  • Combined Estimated Cost:  $15.63                                     │
-\x1b[38;5;178m└───────────────────────────────────────────────────────────────────────┘\x1b[0m
+[38;5;178m┌── CHATGPT RESOURCES ──────────────────────────────────────────────────┐[0m
+│  • Active Sessions Tracked: 3                                          │
+│  • Input Tokens Transmitted: 120,400                                    │
+│  • Output Tokens Generated:  45,800                                     │
+│  • Estimated ChatGPT Cost:   /usr/bin/bash.76                                      │
+[38;5;178m└───────────────────────────────────────────────────────────────────────┘[0m
 
-\x1b[1mPROJECT ALLOCATION ANALYSIS\x1b[0m
-\x1b[90m──────────────────────────────────────────────────────────────────────\x1b[0m
-\x1b[1mProject / Directory                  Tool       Sessions   Est. Cost   \x1b[0m
-\x1b[90m──────────────────────────────────────────────────────────────────────\x1b[0m
-~/repos/GenerativeAI-usage-Counter   Gemini     3          $0.81
-~/repos/konsole-claude-counter       Claude     1          $14.82
-                                     Gemini     1          $0.00
-~/repos                              Gemini     1          $0.00
-\x1b[90m──────────────────────────────────────────────────────────────────────\x1b[0m"""
+[38;5;178m┌── CODEX RESOURCES ────────────────────────────────────────────────────┐[0m
+│  • Active Sessions Tracked: 2                                          │
+│  • Input Tokens Transmitted: 42,100                                     │
+│  • Output Tokens Generated:  15,400                                     │
+│  • Estimated Codex Cost:     /usr/bin/bash.18                                      │
+[38;5;178m└───────────────────────────────────────────────────────────────────────┘[0m
+
+[38;5;178m┌── GITHUB COPILOT RESOURCES ───────────────────────────────────────────┐[0m
+│  • Active Sessions Tracked: 4                                          │
+│  • Input Tokens Transmitted: 154,200                                    │
+│  • Output Tokens Generated:  64,900                                     │
+│  • Estimated Copilot Cost:   /usr/bin/bash.00                                      │
+[38;5;178m└───────────────────────────────────────────────────────────────────────┘[0m
+
+[38;5;178m┌── GLOBAL COGNITIVE ALLOCATION ────────────────────────────────────────┐[0m
+│  • Total AI Sessions:       15                                         │
+│  • Combined Estimated Cost:  5.77                                     │
+[38;5;178m└───────────────────────────────────────────────────────────────────────┘[0m
+
+[1mPROJECT ALLOCATION ANALYSIS[0m
+[90m──────────────────────────────────────────────────────────────────────[0m
+[1mProject / Directory                  Tool       Sessions   Est. Cost   [0m
+[90m──────────────────────────────────────────────────────────────────────[0m
+~/repos/GenerativeAI-usage-Counter   Gemini     3          /usr/bin/bash.81
+                                     ChatGPT    1          /usr/bin/bash.76
+                                     Copilot    1          /usr/bin/bash.00
+~/repos/konsole-claude-counter       Claude     1          4.82
+                                     Gemini     1          /usr/bin/bash.00
+                                     Codex      1          /usr/bin/bash.18
+~/repos                              Gemini     1          /usr/bin/bash.00
+[90m──────────────────────────────────────────────────────────────────────[0m"""
 
     lines_data = []
     for line in report_text.splitlines():
         lines_data.append(parse_ansi_line(line, default_color=COLOR_PURE_WHITE))
         
-    img = draw_terminal_window(800, 560, title, lines_data, font_path, COLOR_CHARCOAL_BG, COLOR_CHARCOAL_HDR)
+    img = draw_terminal_window(800, 1050, title, lines_data, font_path, COLOR_CHARCOAL_BG, COLOR_CHARCOAL_HDR)
     img.save(output_dir / "cognitive_report.png", "PNG")
     print(f"Generated {output_dir / 'cognitive_report.png'}")
 
