@@ -1,12 +1,12 @@
 # konsole-claude-counter
 
-A unified, lightweight usage and counter statusline engine for both **Claude Code** and **Gemini CLI**.
+A unified, lightweight usage and counter statusline engine for **Claude Code**, **Gemini CLI**, **ChatGPT**, **Codex**, and **GitHub Copilot**.
 
 This utility is completely **platform-agnostic** (compatible with Linux Debian/Arch, macOS, and Windows) and **session-agnostic** (automatically parsing active directories). It serves four distinct functions:
 1. **Live statusLine Mode (Claude Code):** Hooks directly into Claude Code's native `statusLine` command interface to show real-time context window usage, branch git changes, session cost, and 5h/7d rate-limits in your terminal.
 2. **Interactive Live Hooks (Gemini CLI):** Integrates with Gemini CLI's `SessionStart` and `AfterAgent` hook architecture. It outputs a beautiful 3-line real-time statusline directly to `stderr` for perfect inline rendering in the terminal (displaying the active folder, git branch status, colour-coded context usage, session cost, and rolling 24h/7d cumulative turn quotas) while passing a compliant JSON payload.
 3. **Branded Gemini CLI Theme:** Sets up a professional, board-ready corporate theme matching the custom brand design standards (`#0d1b3e` and `#c8a82c`) in your Gemini CLI settings.
-4. **Standalone Executive Report:** A command-line dashboard (`cognitive-report`) that recursively aggregates logs across both toolsets (`~/.claude/` and `~/.gemini/`) to produce an executive cognitive allocation report.
+4. **Standalone Executive Report:** A command-line dashboard (`cognitive-report`) that recursively aggregates logs across all five providers (**Claude Code**, **Gemini CLI**, **ChatGPT**, **Codex**, and **GitHub Copilot**) using standard log and extension folders to produce an executive cognitive allocation report.
 
 ---
 
@@ -30,7 +30,7 @@ The live statusline renders directly beneath your active CLI prompts:
 
 ## Features
 
-- **Unified Resource Tracking:** Parses and de-duplicates transaction turns for both Claude Code (JSONL project logs) and Gemini CLI (JSON/JSONL logs).
+- **Unified Resource Tracking:** Parses and de-duplicates transaction turns for Claude Code (JSONL project logs), Gemini CLI (JSON/JSONL logs), ChatGPT JSON session history (`~/.openai/`), Codex JSON session history (`~/.codex/`), and GitHub Copilot telemetry logs.
 - **Executive Cognitive Reports:** Detailed summary of active sessions, total token volumes (input, output, cache-write, cache-read), and estimated costs for each platform.
 - **Project Allocation Analysis:** Breakdowns of your resource consumption sorted by filesystem directory and AI tool.
 - **Corporate Styling (Gemini CLI):** Registers the custom `Corporate` theme in `~/.gemini/settings.json`, applying corporate navy and gold accents to your Gemini terminal.
@@ -91,7 +91,24 @@ Run the unified command from any directory:
 ```bash
 cognitive-report
 ```
-*Outputs a beautifully formatted corporate report matching the custom design standards, complete with a project-by-project cost breakdown.*
+*Outputs an executive, board-ready corporate report summarizing cognitive allocation and estimated costs across all 5 AI providers with a project-by-project breakdown.*
+
+### Integration with ChatGPT & Visual Studio Code (Copilot)
+
+#### ChatGPT & Codex Session Logs
+The statistics engine scans for JSON-formatted session history files inside:
+- **ChatGPT:** `~/.openai/`
+- **Codex:** `~/.codex/`
+
+Any local tools or clients that export session histories into these folders are automatically tracked, displaying their token transmission, completion details, and estimated OpenAI API equivalent costs in the dashboard.
+
+#### GitHub Copilot in VS Code & Visual Studio
+The paths resolution module automatically scans the standard directories where the VS Code and Visual Studio Copilot extensions write their telemetry and transaction logs:
+- **Windows:** %LOCALAPPDATA%\GitHub Copilot (VS Code) and %APPDATA%\Microsoft\VisualStudio (Visual Studio)
+- **macOS:** `~/Library/Logs/GitHub Copilot/`
+- **Linux:** `~/.config/github-copilot/`
+
+Simply use Copilot normally in VS Code or Visual Studio, and run `cognitive-report` to see your Copilot token volume integrated alongside your Claude Code and Gemini CLI resource metrics.
 
 ### Real-Time statusLine (Claude Code)
 The statusline loads automatically every time you launch Claude Code:
