@@ -52,6 +52,18 @@ PRICING = {
         "input": 1.25,
         "output": 5.00,
         "cached": 0.3125
+    },
+    "chatgpt": {
+        "input": 2.50,
+        "output": 10.00
+    },
+    "codex": {
+        "input": 1.50,
+        "output": 7.50
+    },
+    "copilot": {
+        "input": 0.00,
+        "output": 0.00
     }
 }
 
@@ -69,6 +81,210 @@ def format_path(path_str):
         return str(p)
     except Exception:
         return path_str
+
+def get_copilot_dirs():
+    """Locates Visual Studio and VS Code Copilot extension log directories across multiple operating systems.
+    
+    Supports standardised paths on Windows, macOS, and Linux.
+    """
+    dirs = []
+    home = Path.home()
+    
+    # POSIX standards (Linux and macOS)
+    dirs.append(home / ".config" / "github-copilot")
+    dirs.append(home / "Library" / "Logs" / "GitHub Copilot")
+    
+    # Windows-specific locations resolved via environment variables
+    local_appdata = os.environ.get("LOCALAPPDATA")
+    if local_appdata:
+        dirs.append(Path(local_appdata) / "GitHub Copilot")
+    else:
+        dirs.append(home / "AppData" / "Local" / "GitHub Copilot")
+        
+    appdata = os.environ.get("APPDATA")
+    if appdata:
+        dirs.append(Path(appdata) / "Microsoft" / "VisualStudio")
+    else:
+        dirs.append(home / "AppData" / "Roaming" / "Microsoft" / "VisualStudio")
+        
+    # De-duplicate paths while maintaining order
+    seen = set()
+    unique_dirs = []
+    for d in dirs:
+        try:
+            resolved = d.expanduser().resolve()
+            if resolved not in seen:
+                seen.add(resolved)
+                unique_dirs.append(resolved)
+        except Exception:
+            # Fallback if resolve is not possible
+            resolved_flat = d.expanduser()
+            if resolved_flat not in seen:
+                seen.add(resolved_flat)
+                unique_dirs.append(resolved_flat)
+                
+    return unique_dirs
+
+def extract_tokens_from_json(data):
+    """Recursively walks a JSON structure to locate and sum token usage metrics."""
+    inp = 0
+    outp = 0
+    total = 0
+    
+    if isinstance(data, dict):
+        # Support OpenAI / ChatGPT standard usage schema
+        if "usage" in data and isinstance(data["usage"], dict):
+            u = data["usage"]
+            inp += u.get("prompt_tokens", u.get("input_tokens", 0))
+            outp += u.get("completion_tokens", u.get("output_tokens", 0))
+            total += u.get("total_tokens", 0)
+            
+        # Support other standard token metric keys
+        inp += data.get("prompt_tokens", data.get("promptTokens", data.get("input_tokens", data.get("inputTokens", data.get("input", 0)))))
+        outp += data.get("completion_tokens", data.get("completionTokens", data.get("output_tokens", data.get("outputTokens", data.get("output", 0)))))
+        total += data.get("total_tokens", data.get("totalTokens", data.get("token_count", data.get("tokenCount", data.get("tokens", 0)))))
+        
+        for k, v in data.items():
+            if k != "usage":
+                i, o, t = extract_tokens_from_json(v)
+                inp += i
+                outp += o
+                total += t
+                
+    elif isinstance(data, list):
+        for item in data:
+            i, o, t = extract_tokens_from_json(item)
+            inp += i
+            outp += o
+            total += t
+            
+    return inp, outp, total
+
+def parse_tokens_from_file(path):
+    """Parses token metrics from an arbitrary JSON, JSONLines, or text log file.
+    
+    Employs robust parsing by attempting full-JSON parsing first, falling back 
+    to high-performance line-by-line regular expression matching.
+    """
+    path = Path(path)
+    if not path.exists():
+        return 0, 0
+        
+    # Attempt parsing entire file as a single JSON object
+    try:
+        with open(path, "r", encoding="utf-8", errors="ignore") as f:
+            content = f.read().strip()
+            if (content.startswith("{") and content.endswith("}")) or (content.startswith("[") and content.endswith("]")):
+                try:
+                    data = json.loads(content)
+                    inp, outp, total = extract_tokens_from_json(data)
+                    if inp == 0 and outp == 0 and total > 0:
+                        inp = total
+                    return inp, outp
+                except Exception:
+                    pass
+    except Exception:
+        pass
+        
+    # Fallback to line-by-line regex and inline JSON parsing
+    inp = 0
+    outp = 0
+    import re
+    p_prompt = re.compile(r'"?(?:prompt_tokens|input_tokens|promptTokens|input)"?\s*:\s*(\d+)')
+    p_completion = re.compile(r'"?(?:completion_tokens|output_tokens|completionTokens|output)"?\s*:\s*(\d+)')
+    p_total = re.compile(r'"?(?:token_count|total_tokens|tokens)"?\s*:\s*(\d+)')
+    
+    try:
+        with open(path, "r", encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                m_prompt = p_prompt.findall(line)
+                m_comp = p_completion.findall(line)
+                m_total = p_total.findall(line)
+                
+                line_inp = sum(int(x) for x in m_prompt)
+                line_outp = sum(int(x) for x in m_comp)
+                line_total = sum(int(x) for x in m_total)
+                
+                if line_inp > 0 or line_outp > 0:
+                    inp += line_inp
+                    outp += line_outp
+                elif line_total > 0:
+                    inp += line_total
+                else:
+                    if "{" in line and "}" in line:
+                        try:
+                            data = json.loads(line)
+                            i, o, t = extract_tokens_from_json(data)
+                            if i == 0 and o == 0 and t > 0:
+                                i = t
+                            inp += i
+                            outp += o
+                        except Exception:
+                            pass
+    except Exception:
+        pass
+        
+    return inp, outp
+
+def scan_and_parse_sessions(directory, tool_type):
+    """Scans a directory recursively for JSON, JSONLines, or text session histories and parses tokens.
+    
+    Organises metrics by workspace directory path where possible.
+    """
+    sessions_count = 0
+    total_in = 0
+    total_out = 0
+    total_cost = 0.0
+    per_project = defaultdict(lambda: {"sessions": 0, "in": 0, "out": 0, "cost": 0.0})
+    
+    if not directory or not Path(directory).exists():
+        return sessions_count, total_in, total_out, total_cost, per_project
+        
+    try:
+        paths = []
+        for ext in ["*.json", "*.jsonl", "*.txt", "*.log"]:
+            paths.extend(Path(directory).rglob(ext))
+            
+        for path in paths:
+            try:
+                inp, outp = parse_tokens_from_file(path)
+                if inp > 0 or outp > 0:
+                    sessions_count += 1
+                    project_path = ""
+                    
+                    # Search first part of the file for working directory / CWD metadata
+                    try:
+                        with open(path, "r", encoding="utf-8", errors="ignore") as f:
+                            content = f.read(4096)
+                            import re
+                            m_cwd = re.search(r'"(?:cwd|project|workspace)"\s*:\s*"([^"]+)"', content)
+                            if m_cwd:
+                                project_path = m_cwd.group(1)
+                    except Exception:
+                        pass
+                        
+                    cost = (inp * PRICING[tool_type]["input"] + outp * PRICING[tool_type]["output"]) / 1_000_000
+                    
+                    total_in += inp
+                    total_out += outp
+                    total_cost += cost
+                    
+                    per_project[project_path]["sessions"] += 1
+                    per_project[project_path]["in"] += inp
+                    per_project[project_path]["out"] += outp
+                    per_project[project_path]["cost"] += cost
+            except Exception:
+                pass
+    except Exception:
+        pass
+        
+    return sessions_count, total_in, total_out, total_cost, per_project
+
+def make_box_header(title):
+    """Programmatically constructs an executive resource box top border of standardised width."""
+    prefix = f"┌── {title} "
+    dashes = 72 - len(prefix)
+    return f"{prefix}{'─' * dashes}┐"
 
 def print_header(title):
     """Prints a beautiful executive border box with gold brand accent."""
@@ -670,11 +886,16 @@ def run_standalone():
     # Define directories via environment variables with pathlib fallbacks
     claude_dir = Path(os.environ.get("CLAUDE_DIR", Path.home() / ".claude"))
     gemini_dir = Path(os.environ.get("GEMINI_CLI_HOME", Path.home() / ".gemini"))
+    openai_dir = Path(os.environ.get("OPENAI_DIR", Path.home() / ".openai"))
+    codex_dir = Path(os.environ.get("CODEX_DIR", Path.home() / ".codex"))
 
     # Trackers for general metrics
     project_metrics = defaultdict(lambda: {
         "claude_sessions": 0, "claude_in": 0, "claude_out": 0, "claude_create": 0, "claude_read": 0, "claude_cost": 0.0,
-        "gemini_sessions": 0, "gemini_in": 0, "gemini_out": 0, "gemini_cached": 0, "gemini_cost": 0.0
+        "gemini_sessions": 0, "gemini_in": 0, "gemini_out": 0, "gemini_cached": 0, "gemini_cost": 0.0,
+        "chatgpt_sessions": 0, "chatgpt_in": 0, "chatgpt_out": 0, "chatgpt_cost": 0.0,
+        "codex_sessions": 0, "codex_in": 0, "codex_out": 0, "codex_cost": 0.0,
+        "copilot_sessions": 0, "copilot_in": 0, "copilot_out": 0, "copilot_cost": 0.0
     })
 
     # 1. Parse Claude Code history and project sessions
@@ -810,6 +1031,39 @@ def run_standalone():
                         cached * PRICING[tier]["cached"]) / 1_000_000
                 metrics["gemini_cost"] += cost
 
+    # 4. Parse ChatGPT sessions
+    chatgpt_sessions_count, total_chatgpt_in, total_chatgpt_out, total_chatgpt_cost, chatgpt_proj = scan_and_parse_sessions(openai_dir, "chatgpt")
+    for p, met in chatgpt_proj.items():
+        project_metrics[p]["chatgpt_sessions"] += met["sessions"]
+        project_metrics[p]["chatgpt_in"] += met["in"]
+        project_metrics[p]["chatgpt_out"] += met["out"]
+        project_metrics[p]["chatgpt_cost"] += met["cost"]
+
+    # 5. Parse Codex sessions
+    codex_sessions_count, total_codex_in, total_codex_out, total_codex_cost, codex_proj = scan_and_parse_sessions(codex_dir, "codex")
+    for p, met in codex_proj.items():
+        project_metrics[p]["codex_sessions"] += met["sessions"]
+        project_metrics[p]["codex_in"] += met["in"]
+        project_metrics[p]["codex_out"] += met["out"]
+        project_metrics[p]["codex_cost"] += met["cost"]
+
+    # 6. Parse Copilot sessions across all extension log directories
+    copilot_sessions_count = 0
+    total_copilot_in = 0
+    total_copilot_out = 0
+    total_copilot_cost = 0.0
+    for cop_dir in get_copilot_dirs():
+        s_count, t_in, t_out, t_cost, p_proj = scan_and_parse_sessions(cop_dir, "copilot")
+        copilot_sessions_count += s_count
+        total_copilot_in += t_in
+        total_copilot_out += t_out
+        total_copilot_cost += t_cost
+        for p, met in p_proj.items():
+            project_metrics[p]["copilot_sessions"] += met["sessions"]
+            project_metrics[p]["copilot_in"] += met["in"]
+            project_metrics[p]["copilot_out"] += met["out"]
+            project_metrics[p]["copilot_cost"] += met["cost"]
+
     # Calculate global sums
     total_claude_in = 0
     total_claude_out = 0
@@ -838,29 +1092,56 @@ def run_standalone():
     print_header("AI COGNITIVE RESOURCE REPORT")
     print(f"{GREY}Report Date: {time.strftime('%A, %d %B %Y')} — UK System Standard{RESET}\n")
 
-    print(f"{GOLD}{BOLD}┌── CLAUDE CODE RESOURCES ──────────────────────────────────────────────┐{RESET}")
+    print(f"{GOLD}{BOLD}{make_box_header('CLAUDE CODE RESOURCES')}{RESET}")
     print(f"│  • Active Sessions Tracked: {claude_sessions_count:<42} │")
     print(f"│  • Input Tokens Transmitted: {f'{total_claude_in:,}':<42} │")
     print(f"│  • Output Tokens Generated:  {f'{total_claude_out:,}':<42} │")
     print(f"│  • Cache Creation Volume:   {f'{total_claude_create:,}':<42} │")
     print(f"│  • Cache Read Hits Volume:   {f'{total_claude_read:,}':<42} │")
     print(f"│  • Estimated Claude Cost:    ${total_claude_cost:,.2f}{' ' * max(0, 42-len(f'${total_claude_cost:,.2f}'))} │")
-    print(f"{GOLD}└───────────────────────────────────────────────────────────────────────┘{RESET}\n")
+    print(f"{GOLD}└{'─' * 71}┘{RESET}\n")
 
-    print(f"{GOLD}{BOLD}┌── GEMINI CLI RESOURCES ───────────────────────────────────────────────┐{RESET}")
+    print(f"{GOLD}{BOLD}{make_box_header('GEMINI CLI RESOURCES')}{RESET}")
     print(f"│  • Active Sessions Tracked: {gemini_sessions_count:<42} │")
     print(f"│  • Input Tokens Transmitted: {f'{total_gemini_in:,}':<42} │")
     print(f"│  • Output Tokens Generated:  {f'{total_gemini_out:,}':<42} │")
     print(f"│  • Context Cached Volume:    {f'{total_gemini_cached:,}':<42} │")
     print(f"│  • Estimated Gemini Cost:    ${total_gemini_cost:,.2f}{' ' * max(0, 42-len(f'${total_gemini_cost:,.2f}'))} │")
-    print(f"{GOLD}└───────────────────────────────────────────────────────────────────────┘{RESET}\n")
+    print(f"{GOLD}└{'─' * 71}┘{RESET}\n")
 
-    print(f"{GOLD}{BOLD}┌── GLOBAL COGNITIVE ALLOCATION ────────────────────────────────────────┐{RESET}")
-    total_sessions = claude_sessions_count + gemini_sessions_count
-    total_cost = total_claude_cost + total_gemini_cost
+    print(f"{GOLD}{BOLD}{make_box_header('CHATGPT RESOURCES')}{RESET}")
+    print(f"│  • Active Sessions Tracked: {chatgpt_sessions_count:<42} │")
+    print(f"│  • Input Tokens Transmitted: {f'{total_chatgpt_in:,}':<42} │")
+    print(f"│  • Output Tokens Generated:  {f'{total_chatgpt_out:,}':<42} │")
+    print(f"│  • Estimated ChatGPT Cost:   ${total_chatgpt_cost:,.2f}{' ' * max(0, 42-len(f'${total_chatgpt_cost:,.2f}'))} │")
+    print(f"{GOLD}└{'─' * 71}┘{RESET}\n")
+
+    print(f"{GOLD}{BOLD}{make_box_header('CODEX RESOURCES')}{RESET}")
+    print(f"│  • Active Sessions Tracked: {codex_sessions_count:<42} │")
+    print(f"│  • Input Tokens Transmitted: {f'{total_codex_in:,}':<42} │")
+    print(f"│  • Output Tokens Generated:  {f'{total_codex_out:,}':<42} │")
+    print(f"│  • Estimated Codex Cost:     ${total_codex_cost:,.2f}{' ' * max(0, 42-len(f'${total_codex_cost:,.2f}'))} │")
+    print(f"{GOLD}└{'─' * 71}┘{RESET}\n")
+
+    print(f"{GOLD}{BOLD}{make_box_header('GITHUB COPILOT RESOURCES')}{RESET}")
+    print(f"│  • Active Sessions Tracked: {copilot_sessions_count:<42} │")
+    print(f"│  • Input Tokens Transmitted: {f'{total_copilot_in:,}':<42} │")
+    print(f"│  • Output Tokens Generated:  {f'{total_copilot_out:,}':<42} │")
+    print(f"│  • Estimated Copilot Cost:   ${total_copilot_cost:,.2f}{' ' * max(0, 42-len(f'${total_copilot_cost:,.2f}'))} │")
+    print(f"{GOLD}└{'─' * 71}┘{RESET}\n")
+
+    print(f"{GOLD}{BOLD}{make_box_header('GLOBAL COGNITIVE ALLOCATION')}{RESET}")
+    total_sessions = (
+        claude_sessions_count + gemini_sessions_count +
+        chatgpt_sessions_count + codex_sessions_count + copilot_sessions_count
+    )
+    total_cost = (
+        total_claude_cost + total_gemini_cost +
+        total_chatgpt_cost + total_codex_cost + total_copilot_cost
+    )
     print(f"│  • Total AI Sessions:       {total_sessions:<42} │")
     print(f"│  • Combined Estimated Cost:  ${total_cost:,.2f}{' ' * max(0, 42-len(f'${total_cost:,.2f}'))} │")
-    print(f"{GOLD}└───────────────────────────────────────────────────────────────────────┘{RESET}\n")
+    print(f"{GOLD}└{'─' * 71}┘{RESET}\n")
 
     # Render Project Breakdown Table
     print(f"{BOLD}PROJECT ALLOCATION ANALYSIS{RESET}")
@@ -869,7 +1150,9 @@ def run_standalone():
     print(f"{GREY}{'─' * 70}{RESET}")
 
     # Sort projects by cost descending
-    sorted_projects = sorted(project_metrics.items(), key=lambda x: (x[1]["claude_cost"] + x[1]["gemini_cost"]), reverse=True)
+    sorted_projects = sorted(project_metrics.items(), key=lambda x: (
+        x[1]["claude_cost"] + x[1]["gemini_cost"] + x[1]["chatgpt_cost"] + x[1]["codex_cost"] + x[1]["copilot_cost"]
+    ), reverse=True)
     
     for path_str, m in sorted_projects:
         formatted_project = format_path(path_str)
@@ -877,13 +1160,20 @@ def run_standalone():
         if len(formatted_project) > 34:
             formatted_project = formatted_project[:31] + "..."
             
-        if m["claude_sessions"] > 0:
-            print(f"{formatted_project:<36} {'Claude':<10} {m['claude_sessions']:<10} ${m['claude_cost']:.2f}")
-            # If the same directory also has Gemini sessions, print on a separate line but omit name
-            if m["gemini_sessions"] > 0:
-                print(f"{'':<36} {'Gemini':<10} {m['gemini_sessions']:<10} ${m['gemini_cost']:.2f}")
-        elif m["gemini_sessions"] > 0:
-            print(f"{formatted_project:<36} {'Gemini':<10} {m['gemini_sessions']:<10} ${m['gemini_cost']:.2f}")
+        printed_any = False
+        tools_list = [
+            ("Claude", m["claude_sessions"], m["claude_cost"]),
+            ("Gemini", m["gemini_sessions"], m["gemini_cost"]),
+            ("ChatGPT", m["chatgpt_sessions"], m["chatgpt_cost"]),
+            ("Codex", m["codex_sessions"], m["codex_cost"]),
+            ("Copilot", m["copilot_sessions"], m["copilot_cost"])
+        ]
+        
+        for tool_name, sessions, cost in tools_list:
+            if sessions > 0:
+                proj_col = "" if printed_any else formatted_project
+                print(f"{proj_col:<36} {tool_name:<10} {sessions:<10} ${cost:.2f}")
+                printed_any = True
 
     print(f"{GREY}{'─' * 70}{RESET}")
 

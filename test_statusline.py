@@ -18,16 +18,30 @@ class TestStatuslineFallback(unittest.TestCase):
         self.test_dir = tempfile.TemporaryDirectory()
         self.claude_dir = Path(self.test_dir.name) / ".claude"
         self.gemini_dir = Path(self.test_dir.name) / ".gemini"
+        self.openai_dir = Path(self.test_dir.name) / ".openai"
+        self.codex_dir = Path(self.test_dir.name) / ".codex"
+        self.copilot_dir = Path(self.test_dir.name) / "copilot"
         
         self.claude_dir.mkdir(parents=True, exist_ok=True)
         self.gemini_dir.mkdir(parents=True, exist_ok=True)
+        self.openai_dir.mkdir(parents=True, exist_ok=True)
+        self.codex_dir.mkdir(parents=True, exist_ok=True)
+        self.copilot_dir.mkdir(parents=True, exist_ok=True)
         
         # Override the environment variables used by statusline.py
         self.original_claude_dir = os.environ.get("CLAUDE_DIR")
         self.original_gemini_home = os.environ.get("GEMINI_CLI_HOME")
+        self.original_openai_dir = os.environ.get("OPENAI_DIR")
+        self.original_codex_dir = os.environ.get("CODEX_DIR")
+        self.original_local_appdata = os.environ.get("LOCALAPPDATA")
+        self.original_appdata = os.environ.get("APPDATA")
         
         os.environ["CLAUDE_DIR"] = str(self.claude_dir)
         os.environ["GEMINI_CLI_HOME"] = str(self.gemini_dir)
+        os.environ["OPENAI_DIR"] = str(self.openai_dir)
+        os.environ["CODEX_DIR"] = str(self.codex_dir)
+        os.environ["LOCALAPPDATA"] = str(self.copilot_dir)
+        os.environ["APPDATA"] = str(self.copilot_dir)
         
     def tearDown(self):
         # Restore environment variables
@@ -40,6 +54,26 @@ class TestStatuslineFallback(unittest.TestCase):
             os.environ["GEMINI_CLI_HOME"] = self.original_gemini_home
         else:
             os.environ.pop("GEMINI_CLI_HOME", None)
+            
+        if self.original_openai_dir is not None:
+            os.environ["OPENAI_DIR"] = self.original_openai_dir
+        else:
+            os.environ.pop("OPENAI_DIR", None)
+            
+        if self.original_codex_dir is not None:
+            os.environ["CODEX_DIR"] = self.original_codex_dir
+        else:
+            os.environ.pop("CODEX_DIR", None)
+            
+        if self.original_local_appdata is not None:
+            os.environ["LOCALAPPDATA"] = self.original_local_appdata
+        else:
+            os.environ.pop("LOCALAPPDATA", None)
+            
+        if self.original_appdata is not None:
+            os.environ["APPDATA"] = self.original_appdata
+        else:
+            os.environ.pop("APPDATA", None)
             
         # Clean up temporary directory
         self.test_dir.cleanup()
@@ -268,6 +302,157 @@ class TestStatuslineFallback(unittest.TestCase):
             self.assertIn(" 4% ", status_text)  # 45k / 1000k is 4.5%, cast to int is 4%
             self.assertIn("45.0k/1000k", status_text)
             self.assertIn("$0.0038", status_text)
+
+    def test_extract_tokens_from_json(self):
+        """Test recursive JSON token metrics extractor with diverse payload formats."""
+        # Scenario 1: OpenAI ChatGPT standard usage format
+        data1 = {"usage": {"prompt_tokens": 100, "completion_tokens": 50, "total_tokens": 150}}
+        inp, outp, tot = statusline.extract_tokens_from_json(data1)
+        self.assertEqual((inp, outp, tot), (100, 50, 150))
+
+        # Scenario 2: Nested usage
+        data2 = {"session": {"details": {"input_tokens": 200, "output_tokens": 300, "totalTokens": 500}}}
+        inp, outp, tot = statusline.extract_tokens_from_json(data2)
+        self.assertEqual((inp, outp, tot), (200, 300, 500))
+
+        # Scenario 3: List of messages/turns
+        data3 = [
+            {"promptTokens": 10, "completionTokens": 20},
+            {"prompt_tokens": 30, "completion_tokens": 40}
+        ]
+        inp, outp, tot = statusline.extract_tokens_from_json(data3)
+        self.assertEqual((inp, outp, tot), (40, 60, 0))
+
+    def test_parse_tokens_from_file(self):
+        """Test token parser with standard JSON, JSONLines, and text logs containing tokens."""
+        # 1. Full JSON file
+        json_file = Path(self.test_dir.name) / "test_session.json"
+        with open(json_file, "w") as f:
+            json.dump({"usage": {"prompt_tokens": 5000, "completion_tokens": 1000}}, f)
+        inp, outp = statusline.parse_tokens_from_file(json_file)
+        self.assertEqual((inp, outp), (5000, 1000))
+
+        # 2. JSONLines file
+        jsonl_file = Path(self.test_dir.name) / "test_session.jsonl"
+        with open(jsonl_file, "w") as f:
+            f.write(json.dumps({"prompt_tokens": 100, "completion_tokens": 50}) + "\n")
+            f.write(json.dumps({"prompt_tokens": 200, "completion_tokens": 150}) + "\n")
+        inp, outp = statusline.parse_tokens_from_file(jsonl_file)
+        self.assertEqual((inp, outp), (300, 200))
+
+        # 3. Raw Text Log file (matching with regexes)
+        txt_file = Path(self.test_dir.name) / "copilot_telemetry.log"
+        with open(txt_file, "w") as f:
+            f.write("2026-07-26 INFO sent prompt: prompt_tokens: 1200\n")
+            f.write("2026-07-26 INFO got response: completion_tokens: 400\n")
+            f.write("2026-07-26 INFO telemetry logged: \"promptTokens\":300, \"completionTokens\":100\n")
+        inp, outp = statusline.parse_tokens_from_file(txt_file)
+        self.assertEqual((inp, outp), (1500, 500))
+
+    def test_get_copilot_dirs(self):
+        """Test Windows, macOS, and Linux Copilot path resolution."""
+        # Test that Windows LOCALAPPDATA / APPDATA env variables are correctly resolved
+        dirs = statusline.get_copilot_dirs()
+        self.assertTrue(any("copilot" in str(d).lower() for d in dirs))
+        
+        # Test order and de-duplication
+        dirs_resolved = [str(d) for d in dirs]
+        self.assertEqual(len(dirs_resolved), len(set(dirs_resolved)))
+
+    def test_scan_and_parse_sessions(self):
+        """Test scanning directories recursively for session files and grouping by project."""
+        # Create a mock project hierarchy in ~/.openai/
+        proj_dir = self.openai_dir / "project-hat"
+        proj_dir.mkdir(parents=True, exist_ok=True)
+        
+        sess_1 = proj_dir / "session-1.json"
+        with open(sess_1, "w") as f:
+            json.dump({
+                "cwd": "/home/hat/repos/project-hat",
+                "usage": {"prompt_tokens": 4000, "completion_tokens": 2000}
+            }, f)
+            
+        sess_2 = proj_dir / "session-2.json"
+        with open(sess_2, "w") as f:
+            json.dump({
+                "cwd": "/home/hat/repos/project-hat",
+                "usage": {"prompt_tokens": 3000, "completion_tokens": 1000}
+            }, f)
+
+        sessions_count, total_in, total_out, total_cost, per_project = statusline.scan_and_parse_sessions(self.openai_dir, "chatgpt")
+        
+        self.assertEqual(sessions_count, 2)
+        self.assertEqual(total_in, 7000)
+        self.assertEqual(total_out, 3000)
+        # Pricing for chatgpt: input 2.50/M, output 10.00/M
+        # 7000 * 2.50 / 1e6 + 3000 * 10.00 / 1e6 = 0.0175 + 0.03 = 0.0475
+        self.assertAlmostEqual(total_cost, 0.0475)
+        self.assertIn("/home/hat/repos/project-hat", per_project)
+        self.assertEqual(per_project["/home/hat/repos/project-hat"]["sessions"], 2)
+
+    def test_run_standalone_all_providers(self):
+        """Test that run_standalone outputs executive reporting sections and project tables for all 5 providers."""
+        # 1. Mock Claude
+        proj_claude = self.claude_dir / "projects" / "my-project"
+        proj_claude.mkdir(parents=True, exist_ok=True)
+        with open(proj_claude / "session.jsonl", "w") as f:
+            f.write(json.dumps({"cwd": "/home/hat/repos/project-hat"}) + "\n")
+            f.write(json.dumps({"message": {"id": "1", "usage": {"input_tokens": 10000, "output_tokens": 5000}}}) + "\n")
+
+        # 2. Mock Gemini
+        projects_json = self.gemini_dir / "projects.json"
+        with open(projects_json, "w") as f:
+            json.dump({"projects": {"/home/hat/repos/project-hat": "project-hat"}}, f)
+        chats_dir = self.gemini_dir / "tmp" / "project-hat" / "chats"
+        chats_dir.mkdir(parents=True, exist_ok=True)
+        with open(chats_dir / "session-123.jsonl", "w") as f:
+            f.write(json.dumps({"id": "1", "type": "gemini", "model": "flash", "tokens": {"input": 20000, "output": 10000, "cached": 0}}) + "\n")
+
+        # 3. Mock ChatGPT
+        with open(self.openai_dir / "chat.json", "w") as f:
+            json.dump({
+                "cwd": "/home/hat/repos/project-hat",
+                "usage": {"prompt_tokens": 5000, "completion_tokens": 2000}
+            }, f)
+
+        # 4. Mock Codex
+        with open(self.codex_dir / "codex.json", "w") as f:
+            json.dump({
+                "cwd": "/home/hat/repos/project-hat",
+                "usage": {"prompt_tokens": 2000, "completion_tokens": 1000}
+            }, f)
+
+        # 5. Mock Copilot (inside LOCALAPPDATA / APPDATA)
+        # Create GitHub Copilot subdirectory
+        cop_local = self.copilot_dir / "GitHub Copilot"
+        cop_local.mkdir(parents=True, exist_ok=True)
+        with open(cop_local / "extension.log", "w") as f:
+            f.write(json.dumps({"cwd": "/home/hat/repos/project-hat", "prompt_tokens": 1000, "completion_tokens": 500}) + "\n")
+
+        # Capture run_standalone stdout
+        with patch("sys.stdout.write") as mock_stdout_write:
+            statusline.run_standalone()
+            
+            written_lines = [call[0][0] for call in mock_stdout_write.call_args_list]
+            full_output = "".join(written_lines)
+            
+            # Verify headers and box titles are printed
+            self.assertIn("AI COGNITIVE RESOURCE REPORT", full_output)
+            self.assertIn("CLAUDE CODE RESOURCES", full_output)
+            self.assertIn("GEMINI CLI RESOURCES", full_output)
+            self.assertIn("CHATGPT RESOURCES", full_output)
+            self.assertIn("CODEX RESOURCES", full_output)
+            self.assertIn("GITHUB COPILOT RESOURCES", full_output)
+            self.assertIn("GLOBAL COGNITIVE ALLOCATION", full_output)
+            self.assertIn("PROJECT ALLOCATION ANALYSIS", full_output)
+            
+            # Verify project table displays our mock project
+            self.assertIn("project-hat", full_output)
+            self.assertIn("Claude", full_output)
+            self.assertIn("Gemini", full_output)
+            self.assertIn("ChatGPT", full_output)
+            self.assertIn("Codex", full_output)
+            self.assertIn("Copilot", full_output)
 
 if __name__ == "__main__":
     unittest.main()
