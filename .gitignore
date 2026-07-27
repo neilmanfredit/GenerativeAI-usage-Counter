@@ -8,3 +8,7 @@ gha-creds-*.json
 
 __pycache__/
 *.pyc
+
+vscode-extension/node_modules/
+vscode-extension/out/
+vscode-extension/*.map
