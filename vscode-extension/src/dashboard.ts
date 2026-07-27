@@ -29,7 +29,7 @@ export function showDashboard(context: vscode.ExtensionContext, stats: ProviderS
     "</head>\n" +
     "<body>\n" +
     "    <div class=\"hero\">\n" +
-    "        <h1>Fredian Shield | AI Cognitive Allocation</h1>\n" +
+    "        <h1>AI Cognitive Allocation</h1>\n" +
     "        <div class=\"accent\">Total Estimated Cost: \$" + totalCost.toFixed(2) + "</div>\n" +
     "    </div>\n" +
     "    \n" +

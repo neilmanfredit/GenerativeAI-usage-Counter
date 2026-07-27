@@ -3,7 +3,7 @@
 #
 # Programmatically generates elegant, high-resolution terminal screenshots
 # for both Claude Code and Gemini CLI statuslines, plus the standalone
-# cognitive resource report, matching the Fredian Shield brand guidelines.
+# cognitive resource report, matching the brand colour palette.
 
 import os
 import sys
@@ -171,12 +171,12 @@ def draw_terminal_window(width, height, title, lines_data, font_path, bg_color, 
 
 def create_claude_screenshot(font_path, output_dir):
     """Creates a beautiful mock terminal of Claude Code statusline integration."""
-    title = "claude — Konsolecode@workspace: ~/repos/GenerativeAI-usage-Counter"
+    title = "claude — user@host: ~/repos/GenerativeAI-usage-Counter"
     
     # Define styled terminal lines
     # (text, color, is_bold)
     lines_data = [
-        [("Konsolecode@workspace:~/repos/GenerativeAI-usage-Counter$ ", COLOR_GREEN, True), ("claude", COLOR_PURE_WHITE, False)],
+        [("user@host:~/repos/GenerativeAI-usage-Counter$ ", COLOR_GREEN, True), ("claude", COLOR_PURE_WHITE, False)],
         [("Claude Code ", (102, 217, 239), True), ("v0.2.9", COLOR_GREY_TEXT, False)],
         [("Communicating with server...", COLOR_GREY_TEXT, False)],
         [("", COLOR_PURE_WHITE, False)],
@@ -200,7 +200,7 @@ def create_report_screenshot(font_path, output_dir):
     title = "cognitive-report — Corporate Executive Resource Dashboard"
     
     # Standalone output report text with ANSI styling showing all 5 providers
-    report_text = """Konsolecode@workspace:~/repos/GenerativeAI-usage-Counter$ cognitive-report
+    report_text = """user@host:~/repos/GenerativeAI-usage-Counter$ cognitive-report
 [38;5;178m┌────────────────────────────────────────────────────────────────────┐[0m
 [38;5;178m│                    AI COGNITIVE RESOURCE REPORT                    │[0m
 [38;5;178m└────────────────────────────────────────────────────────────────────┘[0m
@@ -256,7 +256,7 @@ def create_report_screenshot(font_path, output_dir):
 ~/repos/GenerativeAI-usage-Counter   Gemini     3          /usr/bin/bash.81
                                      ChatGPT    1          /usr/bin/bash.76
                                      Copilot    1          /usr/bin/bash.00
-~/repos/konsole-claude-counter       Claude     1          4.82
+~/repos/GenerativeAI-usage-Counter       Claude     1          4.82
                                      Gemini     1          /usr/bin/bash.00
                                      Codex      1          /usr/bin/bash.18
 ~/repos                              Gemini     1          /usr/bin/bash.00

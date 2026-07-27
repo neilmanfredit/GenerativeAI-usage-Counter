@@ -184,7 +184,7 @@ const DASHBOARD_HTML = `<!DOCTYPE html>
 </head>
 <body>
 <div class="hero">
-  <div class="subtitle">Fredian Shield — Cognitive Resource Allocation</div>
+  <div class="subtitle">Cognitive Resource Allocation</div>
   <h1>AI Usage Counter Dashboard</h1>
   <div class="total-cost">$${totalCost}</div>
   <div class="cost-label">Total Estimated Cost · All Providers</div>
@@ -227,10 +227,10 @@ const DASHBOARD_HTML = `<!DOCTYPE html>
       <tr><th>Project</th><th>Tool</th><th>Sessions</th><th>Est. Cost</th></tr>
     </thead>
     <tbody>
-      <tr><td>~/repos/astro-rig</td><td><span class="pill">Claude</span></td><td>19</td><td class="cost-pos">$53.91</td></tr>
-      <tr><td>~/repos/astro-rig/mobile-controller</td><td><span class="pill">Claude</span></td><td>2</td><td class="cost-pos">$35.20</td></tr>
+      <tr><td>~/repos/my-app</td><td><span class="pill">Claude</span></td><td>19</td><td class="cost-pos">$53.91</td></tr>
+      <tr><td>~/repos/my-app/mobile</td><td><span class="pill">Claude</span></td><td>2</td><td class="cost-pos">$35.20</td></tr>
       <tr><td>~/repos</td><td><span class="pill">Claude</span></td><td>9</td><td class="cost-pos">$9.50</td></tr>
-      <tr><td>~/repos/neil-manfred-cv</td><td><span class="pill">Claude</span></td><td>1</td><td class="cost-pos">$8.85</td></tr>
+      <tr><td>~/repos/portfolio-site</td><td><span class="pill">Claude</span></td><td>1</td><td class="cost-pos">$8.85</td></tr>
       <tr><td>~/repos/GenerativeAI-usage-Counter</td><td><span class="pill">Gemini</span></td><td>3</td><td class="cost-pos">$2.84</td></tr>
     </tbody>
   </table>
