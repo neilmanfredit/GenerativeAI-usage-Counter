@@ -1,0 +1,58 @@
+{
+  "name": "generativeai-usage-counter",
+  "displayName": "GenerativeAI Usage Counter",
+  "description": "Unified usage and counter statusline engine for Claude Code, Gemini CLI, ChatGPT, Codex, and GitHub Copilot",
+  "version": "1.0.0",
+  "publisher": "neilmanfred",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/neilmanfredit/GenerativeAI-usage-Counter"
+  },
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "aiUsageCounter.showDashboard",
+        "title": "AI Usage: Show Dashboard"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "aiUsageCounter",
+          "title": "AI Usage Counter",
+          "icon": "icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "aiUsageCounter": [
+        {
+          "id": "aiUsageTree",
+          "name": "Provider Breakdown"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.80.0",
+    "@types/node": "18.x",
+    "typescript": "^5.1.3",
+    "@vscode/vsce": "^2.19.0"
+  }
+}

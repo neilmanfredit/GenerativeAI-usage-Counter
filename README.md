@@ -11,6 +11,16 @@ This utility is completely **platform-agnostic** (compatible with Linux Debian/A
 
 ## Visual Preview
 
+### VS Code Extension Dashboard
+The interactive webview dashboard inside VS Code shows live aggregated usage across all providers:
+
+![VS Code Extension Dashboard](docs/screenshots/dashboard-preview.png)
+
+### VS Code Status Bar
+The live status bar item shows total estimated cost at a glance, refreshing every minute:
+
+![VS Code Status Bar](docs/screenshots/statusbar-preview.png)
+
 ### Standalone Dashboard (Unified Report)
 The executive dashboard aggregates your cognitive usage statistics across all projects:
 
@@ -31,6 +41,31 @@ Copilot and ChatGPT/Codex log integrations are automatically traced and displaye
 #### ChatGPT & Codex (Local Session Histories)
 ![ChatGPT Session History](docs/chatgpt_session.png)
 
+
+---
+
+## VS Code / Visual Studio Extension
+
+The `vscode-extension/` directory contains a fully compiled TypeScript extension providing:
+
+- **Status Bar Item:** Live aggregated token count and estimated cost (`⚡ AI: $1.23`), refreshing every 60 seconds. Clicking it opens the dashboard.
+- **Sidebar Tree View:** Activity bar panel breaking down usage per provider (Claude Code, Gemini CLI, ChatGPT, Codex, GitHub Copilot) with per-provider cost and token counts.
+- **Webview Dashboard** (`AI Usage: Show Dashboard` command or `Ctrl+Shift+P → AI Usage`): Full interactive breakdown using the Navy `#0d1b3e` / Gold `#c8a82c` brand palette.
+
+### Installation (VS Code Extension)
+
+```bash
+# Build from source (requires Node.js 18+):
+cd vscode-extension
+npm install
+npm run compile
+npx @vscode/vsce package --no-dependencies
+
+# Install the packaged extension:
+code --install-extension vscode-extension/generativeai-usage-counter-1.0.0.vsix
+```
+
+The extension reads the same log directories as the Python engine — no additional configuration required.
 
 ---
 
