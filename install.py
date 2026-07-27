@@ -221,7 +221,49 @@ def main():
         except Exception as e:
             print_error(f"Failed to configure Gemini CLI integration: {e}")
 
-    # ---- 3. Create Local Command Line Utility ----------------------
+    # ---- 3. Install VS Code Extension (optional) -------------------
+    print("\n\033[1;34m[VS Code Extension Installation]\033[0m")
+    try:
+        # Locate the VSIX file relative to this script
+        vsix_dir = current_dir / "vscode-extension"
+        vsix_candidates = list(vsix_dir.glob("*.vsix")) if vsix_dir.is_dir() else []
+        vsix_path = vsix_candidates[0] if vsix_candidates else None
+
+        # Resolve the 'code' CLI binary — VS Code ships it on all platforms;
+        # Windows also registers 'code.cmd' in PATH.
+        code_cmd = shutil.which("code") or shutil.which("code.cmd")
+
+        if not vsix_path:
+            print_step("No .vsix package found in vscode-extension/ — skipping VS Code installation.")
+            print_step("Run 'npm install && npx @vscode/vsce package' inside vscode-extension/ to build it.")
+        elif not code_cmd:
+            print_step("VS Code 'code' CLI not found in PATH — skipping VS Code extension installation.")
+            if is_windows:
+                print_step("On Windows: ensure VS Code is installed and 'Add to PATH' was checked during setup,")
+                print_step("  or launch VS Code and run: Extensions → Install from VSIX…")
+            else:
+                print_step("On macOS/Linux: open VS Code → Command Palette → 'Install code command in PATH',")
+                print_step("  then re-run this installer, or install manually:")
+            print_step(f"  code --install-extension \"{vsix_path}\"")
+        else:
+            import subprocess
+            print_step(f"Found VSIX: {vsix_path.name}")
+            print_step(f"Installing with: {code_cmd} --install-extension ...")
+            result = subprocess.run(
+                [code_cmd, "--install-extension", str(vsix_path), "--force"],
+                capture_output=True, text=True
+            )
+            if result.returncode == 0:
+                print_success(f"VS Code extension installed successfully.")
+                print_success("Reload VS Code to activate: the AI status bar and sidebar will appear automatically.")
+            else:
+                err = (result.stderr or result.stdout or "").strip()
+                print_error(f"VS Code extension installation failed (exit {result.returncode}): {err}")
+                print_step(f"Manual install: code --install-extension \"{vsix_path}\"")
+    except Exception as e:
+        print_error(f"VS Code extension step failed: {e}")
+
+    # ---- 4. Create Local Command Line Utility ----------------------
     print("\n\033[1;33m[Unified CLI Utility Installation]\033[0m")
     try:
         local_bin_dir.mkdir(parents=True, exist_ok=True)
@@ -274,6 +316,7 @@ def main():
         print("• \033[1mClaude Code\033[0m: Launch or restart a session ('claude') to see the real-time statusline.")
     if has_gemini:
         print("• [1mGemini CLI[0m: Session/rate statusline hooks are fully enabled.")
+    print("• [1mVS Code Extension[0m: Reload VS Code — the AI status bar and sidebar panel will activate.")
     print("• \033[1mUnified report\033[0m: Run 'cognitive-report' to generate your corporate resource dashboard.")
     
     # Path warning for users
