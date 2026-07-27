@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch, MagicMock
 
 # Ensure the directory containing statusline.py is in sys.path
-sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
+sys.path.insert(0, str(Path(__file__).parent.resolve()))
 
 import statusline
 
@@ -453,6 +453,36 @@ class TestStatuslineFallback(unittest.TestCase):
             self.assertIn("ChatGPT", full_output)
             self.assertIn("Codex", full_output)
             self.assertIn("Copilot", full_output)
+
+    def test_graceful_missing_path_failures(self):
+        """Verify that all main parsing and status functions handle missing/invalid paths gracefully without throwing unhandled exceptions."""
+        non_existent_path = Path("/this/path/does/not/exist/at/all/12345")
+        
+        # 1. parse_tokens_from_file with non-existent path
+        inp, outp = statusline.parse_tokens_from_file(non_existent_path)
+        self.assertEqual((inp, outp), (0, 0))
+        
+        # 2. scan_and_parse_sessions with non-existent path
+        sessions, total_in, total_out, total_cost, proj = statusline.scan_and_parse_sessions(non_existent_path, "copilot")
+        self.assertEqual(sessions, 0)
+        self.assertEqual(total_in, 0)
+        self.assertEqual(total_out, 0)
+        self.assertEqual(total_cost, 0.0)
+        self.assertEqual(len(proj), 0)
+        
+        # 3. get_gemini_quota_usage with non-existent path
+        t_24h, t_7d, c_24h, c_7d = statusline.get_gemini_quota_usage(non_existent_path)
+        self.assertEqual((t_24h, t_7d, c_24h, c_7d), (0, 0, 0.0, 0.0))
+        
+        # 4. get_claude_quota_usage with non-existent path
+        t_24h, t_7d, c_24h, c_7d = statusline.get_claude_quota_usage(non_existent_path)
+        self.assertEqual((t_24h, t_7d, c_24h, c_7d), (0, 0, 0.0, 0.0))
+        
+        # 5. get_latest_session_for_cwd with non-existent environment dirs
+        with patch.dict(os.environ, {"CLAUDE_DIR": str(non_existent_path), "GEMINI_CLI_HOME": str(non_existent_path)}):
+            latest_file, tool = statusline.get_latest_session_for_cwd("/some/cwd")
+            self.assertIsNone(latest_file)
+            self.assertIsNone(tool)
 
 if __name__ == "__main__":
     unittest.main()

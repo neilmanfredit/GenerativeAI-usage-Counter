@@ -93,6 +93,8 @@ def get_copilot_dirs():
     # POSIX standards (Linux and macOS)
     dirs.append(home / ".config" / "github-copilot")
     dirs.append(home / "Library" / "Logs" / "GitHub Copilot")
+    dirs.append(home / ".config" / "Code" / "logs")
+    dirs.append(home / "Library" / "Application Support" / "Code" / "logs")
     
     # Windows-specific locations resolved via environment variables
     local_appdata = os.environ.get("LOCALAPPDATA")
@@ -104,8 +106,10 @@ def get_copilot_dirs():
     appdata = os.environ.get("APPDATA")
     if appdata:
         dirs.append(Path(appdata) / "Microsoft" / "VisualStudio")
+        dirs.append(Path(appdata) / "Code" / "logs")
     else:
         dirs.append(home / "AppData" / "Roaming" / "Microsoft" / "VisualStudio")
+        dirs.append(home / "AppData" / "Roaming" / "Code" / "logs")
         
     # De-duplicate paths while maintaining order
     seen = set()

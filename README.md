@@ -109,9 +109,9 @@ Any local tools or clients that export session histories into these folders are 
 
 #### GitHub Copilot in VS Code & Visual Studio
 The paths resolution module automatically scans the standard directories where the VS Code and Visual Studio Copilot extensions write their telemetry and transaction logs:
-- **Windows:** %LOCALAPPDATA%\GitHub Copilot (VS Code) and %APPDATA%\Microsoft\VisualStudio (Visual Studio)
-- **macOS:** `~/Library/Logs/GitHub Copilot/`
-- **Linux:** `~/.config/github-copilot/`
+- **Windows:** %LOCALAPPDATA%\GitHub Copilot (VS Code), %APPDATA%\Microsoft\VisualStudio (Visual Studio), and %APPDATA%\Code\logs
+- **macOS:** `~/Library/Logs/GitHub Copilot/` and `~/Library/Application Support/Code/logs`
+- **Linux:** `~/.config/github-copilot/` and `~/.config/Code/logs`
 
 Simply use Copilot normally in VS Code or Visual Studio, and run `cognitive-report` to see your Copilot token volume integrated alongside your Claude Code and Gemini CLI resource metrics.
 
