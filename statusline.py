@@ -432,6 +432,113 @@ def run_statusline_with_data(data):
     if line3:
         print("  " + line3)
 
+    # Append Aider session stats if available
+    aider = get_aider_session_stats()
+    if aider:
+        a_tokens, a_cost, a_msgs, a_model = aider
+        a_tok_h = f"{a_tokens / 1000:.1f}k" if a_tokens >= 1000 else str(a_tokens)
+        a_model_short = a_model.split("/")[-1] if "/" in a_model else a_model
+        a_model_label = f" ({a_model_short})" if a_model_short else ""
+        if a_cost > 0:
+            a_cost_str = f"${a_cost:.4f}"
+        else:
+            a_cost_str = f"{GREY}local{RESET}"
+        print(f"  {GOLD}[Aider{a_model_label}]{RESET} {a_tok_h} tok · {a_msgs} msg | {a_cost_str}")
+
+def get_aider_session_stats():
+    """Parses the most recent Aider session from ~/.aider/analytics.jsonl.
+
+    Returns (total_tokens, total_cost, msg_count, model_name) or None if no
+    message_send events exist in the current session. Cost is 0 for local
+    Ollama models — callers should treat that as 'local' rather than 'zero'.
+    """
+    aider_path = Path(os.environ.get("AIDER_ANALYTICS", Path.home() / ".aider" / "analytics.jsonl"))
+    if not aider_path.exists():
+        return None
+
+    try:
+        events = []
+        with open(aider_path, "r", encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    events.append(json.loads(line))
+                except Exception:
+                    pass
+
+        if not events:
+            return None
+
+        # Find the last 'launched' event so we scope to the current session only
+        last_launch_idx = -1
+        for i, e in enumerate(events):
+            if e.get("event") == "launched":
+                last_launch_idx = i
+
+        session_events = events[last_launch_idx + 1:] if last_launch_idx >= 0 else events
+
+        total_tokens = 0
+        total_cost = 0.0
+        msg_count = 0
+        model_name = ""
+
+        for e in session_events:
+            if e.get("event") == "message_send":
+                props = e.get("properties", {})
+                total_tokens += props.get("total_tokens", 0)
+                total_cost = props.get("total_cost", 0.0)
+                msg_count += 1
+                if not model_name:
+                    model_name = props.get("main_model", "")
+
+        if msg_count == 0:
+            return None
+
+        return total_tokens, total_cost, msg_count, model_name
+    except Exception:
+        return None
+
+
+def get_aider_alltime_stats():
+    """Parses all Aider sessions from ~/.aider/analytics.jsonl.
+
+    Returns (session_count, total_tokens, total_cost) across the full file.
+    Because total_cost resets each session, cost is approximated as the sum of
+    per-message 'cost' values, not the running 'total_cost' field.
+    """
+    aider_path = Path(os.environ.get("AIDER_ANALYTICS", Path.home() / ".aider" / "analytics.jsonl"))
+    if not aider_path.exists():
+        return 0, 0, 0.0
+
+    session_count = 0
+    total_tokens = 0
+    total_cost = 0.0
+
+    try:
+        with open(aider_path, "r", encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    e = json.loads(line)
+                    evt = e.get("event")
+                    if evt == "launched":
+                        session_count += 1
+                    elif evt == "message_send":
+                        props = e.get("properties", {})
+                        total_tokens += props.get("total_tokens", 0)
+                        total_cost += props.get("cost", 0.0)
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
+    return session_count, total_tokens, total_cost
+
+
 def get_gemini_quota_usage(gemini_dir):
     """Calculates cumulative 24h and 7d Gemini requests and costs across all session files on disk."""
     now = time.time()
@@ -902,6 +1009,9 @@ def run_standalone():
         "copilot_sessions": 0, "copilot_in": 0, "copilot_out": 0, "copilot_cost": 0.0
     })
 
+    # 0. Parse Aider analytics (global file, not per-project)
+    aider_sessions_count, total_aider_tokens, total_aider_cost = get_aider_alltime_stats()
+
     # 1. Parse Claude Code history and project sessions
     claude_sessions_count = 0
     if claude_dir.exists():
@@ -1134,14 +1244,22 @@ def run_standalone():
     print(f"│  • Estimated Copilot Cost:   ${total_copilot_cost:,.2f}{' ' * max(0, 42-len(f'${total_copilot_cost:,.2f}'))} │")
     print(f"{GOLD}└{'─' * 71}┘{RESET}\n")
 
+    aider_cost_label = f"${total_aider_cost:,.4f}" if total_aider_cost > 0 else "local (Ollama — no charge)"
+    print(f"{GOLD}{BOLD}{make_box_header('AIDER RESOURCES')}{RESET}")
+    print(f"│  • Active Sessions Tracked: {aider_sessions_count:<42} │")
+    print(f"│  • Total Tokens Processed:  {f'{total_aider_tokens:,}':<42} │")
+    print(f"│  • Estimated Aider Cost:    {aider_cost_label:<42} │")
+    print(f"{GOLD}└{'─' * 71}┘{RESET}\n")
+
     print(f"{GOLD}{BOLD}{make_box_header('GLOBAL COGNITIVE ALLOCATION')}{RESET}")
     total_sessions = (
         claude_sessions_count + gemini_sessions_count +
-        chatgpt_sessions_count + codex_sessions_count + copilot_sessions_count
+        chatgpt_sessions_count + codex_sessions_count + copilot_sessions_count +
+        aider_sessions_count
     )
     total_cost = (
         total_claude_cost + total_gemini_cost +
-        total_chatgpt_cost + total_codex_cost + total_copilot_cost
+        total_chatgpt_cost + total_codex_cost + total_copilot_cost + total_aider_cost
     )
     print(f"│  • Total AI Sessions:       {total_sessions:<42} │")
     print(f"│  • Combined Estimated Cost:  ${total_cost:,.2f}{' ' * max(0, 42-len(f'${total_cost:,.2f}'))} │")
