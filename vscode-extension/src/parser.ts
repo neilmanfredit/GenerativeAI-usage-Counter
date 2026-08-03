@@ -13,7 +13,9 @@ const PRICING = {
     claude: { in: 3.0, out: 15.0, c_read: 0.3, c_write: 3.75 },
     gemini_flash: { in: 0.075, out: 0.3, cached: 0.01875 },
     chatgpt: { in: 2.5, out: 10.0 },
-    codex: { in: 1.5, out: 7.5 }
+    codex: { in: 1.5, out: 7.5 },
+    // Aider delegates to the underlying model; these rates assume claude-3-5-sonnet as default
+    aider: { in: 3.0, out: 15.0 }
 };
 
 function getHomeDir() { return os.homedir(); }
@@ -24,8 +26,8 @@ function parseTokensFromFile(filePath: string): { inp: number, outp: number } {
     try {
         if (!fs.existsSync(filePath)) return { inp, outp };
         const content = fs.readFileSync(filePath, 'utf-8');
-        const promptMatches = content.match(/"(?:prompt_tokens|input_tokens|promptTokens|input)"\s*:\s*(\d+)/g);
-        const compMatches = content.match(/"(?:completion_tokens|output_tokens|completionTokens|output)"\s*:\s*(\d+)/g);
+        const promptMatches = content.match(/"(?:prompt_tokens|input_tokens|promptTokens|tokens_sent|input)"\s*:\s*(\d+)/g);
+        const compMatches = content.match(/"(?:completion_tokens|output_tokens|completionTokens|tokens_received|output)"\s*:\s*(\d+)/g);
         
         if (promptMatches) {
             promptMatches.forEach(m => {
@@ -67,7 +69,8 @@ export function getStats(): ProviderStats[] {
         { name: 'Gemini CLI', tokensIn: 0, tokensOut: 0, cost: 0 },
         { name: 'ChatGPT', tokensIn: 0, tokensOut: 0, cost: 0 },
         { name: 'Codex', tokensIn: 0, tokensOut: 0, cost: 0 },
-        { name: 'GitHub Copilot', tokensIn: 0, tokensOut: 0, cost: 0 }
+        { name: 'GitHub Copilot', tokensIn: 0, tokensOut: 0, cost: 0 },
+        { name: 'Aider', tokensIn: 0, tokensOut: 0, cost: 0 }
     ];
 
     const home = getHomeDir();
@@ -123,6 +126,12 @@ export function getStats(): ProviderStats[] {
             stats[4].tokensOut += outp;
         });
     });
+
+    const aiderAnalytics = path.join(home, '.aider', 'analytics.jsonl');
+    const { inp: aiderInp, outp: aiderOutp } = parseTokensFromFile(aiderAnalytics);
+    stats[5].tokensIn += aiderInp;
+    stats[5].tokensOut += aiderOutp;
+    stats[5].cost += (aiderInp * PRICING.aider.in + aiderOutp * PRICING.aider.out) / 1000000;
 
     return stats;
 }

@@ -23,12 +23,44 @@ def print_error(msg):
 
 def backup_file(file_path):
     if file_path.exists():
-        backup_path = file_path.with_suffix(f".json.bak.{int(time.time())}")
+        backup_path = file_path.with_suffix(f".bak.{int(time.time())}")
         try:
             shutil.copy2(file_path, backup_path)
             print_step(f"Created backup of existing configuration: {backup_path.name}")
         except Exception as e:
             print_error(f"Failed to create backup of {file_path.name}: {e}")
+
+def merge_yaml_keys(file_path, keys):
+    """Write or merge flat key: value entries into a YAML config file without external deps."""
+    lines = []
+    if file_path.exists():
+        try:
+            with open(file_path, 'r', encoding='utf-8') as f:
+                lines = f.readlines()
+        except Exception:
+            lines = []
+
+    updated = set()
+    new_lines = []
+    for line in lines:
+        stripped = line.strip()
+        if not stripped or stripped.startswith('#'):
+            new_lines.append(line)
+            continue
+        if ':' in stripped:
+            key = stripped.split(':', 1)[0].strip()
+            if key in keys:
+                new_lines.append(f"{key}: {keys[key]}\n")
+                updated.add(key)
+                continue
+        new_lines.append(line)
+
+    for key, value in keys.items():
+        if key not in updated:
+            new_lines.append(f"{key}: {value}\n")
+
+    with open(file_path, 'w', encoding='utf-8') as f:
+        f.writelines(new_lines)
 
 def main():
     print("\n\033[1;38;5;178m┌────────────────────────────────────────────────────────┐\033[0m")
@@ -39,6 +71,8 @@ def main():
     home = Path.home()
     claude_dir = Path(os.environ.get("CLAUDE_DIR", home / ".claude"))
     gemini_dir = Path(os.environ.get("GEMINI_CLI_HOME", home / ".gemini"))
+    aider_dir = home / ".aider"
+    aider_conf = home / ".aider.conf.yml"
     local_bin_dir = home / ".local" / "bin"
 
     # Source files in current working directory
@@ -59,12 +93,14 @@ def main():
     # Determine if targets are present on machine
     has_claude = shutil.which("claude") is not None or claude_dir.exists()
     has_gemini = shutil.which("gemini") is not None or gemini_dir.exists()
+    has_aider = shutil.which("aider") is not None or aider_dir.exists() or aider_conf.exists()
 
-    if not has_claude and not has_gemini:
-        print_step("Neither 'claude' nor 'gemini' CLI binaries were detected.")
-        print_step("Configuring both environments as standard targets.")
+    if not has_claude and not has_gemini and not has_aider:
+        print_step("Neither 'claude', 'gemini', nor 'aider' CLI binaries were detected.")
+        print_step("Configuring all environments as standard targets.")
         has_claude = True
         has_gemini = True
+        has_aider = True
 
     # ---- 1. Install Claude Code Integration ------------------------
     if has_claude:
@@ -221,7 +257,25 @@ def main():
         except Exception as e:
             print_error(f"Failed to configure Gemini CLI integration: {e}")
 
-    # ---- 3. Install VS Code Extension (optional) -------------------
+    # ---- 3. Install Aider Configuration ----------------------------
+    if has_aider:
+        print("\n\033[1;32m[Aider Configuration]\033[0m")
+        try:
+            aider_dir.mkdir(parents=True, exist_ok=True)
+            print_success(f"Ensured ~/.aider directory exists -> {aider_dir}")
+
+            backup_file(aider_conf)
+
+            merge_yaml_keys(aider_conf, {
+                "analytics-log": "~/.aider/analytics.jsonl",
+                "attribute-co-authored-by": "false"
+            })
+            print_success(f"Configured Aider analytics log and co-author attribution -> {aider_conf}")
+
+        except Exception as e:
+            print_error(f"Failed to configure Aider integration: {e}")
+
+    # ---- 4. Install VS Code Extension (optional) -------------------
     print("\n\033[1;34m[VS Code Extension Installation]\033[0m")
     try:
         # Locate the VSIX file relative to this script
@@ -263,7 +317,7 @@ def main():
     except Exception as e:
         print_error(f"VS Code extension step failed: {e}")
 
-    # ---- 4. Create Local Command Line Utility ----------------------
+    # ---- 5. Create Local Command Line Utility ----------------------
     print("\n\033[1;33m[Unified CLI Utility Installation]\033[0m")
     try:
         local_bin_dir.mkdir(parents=True, exist_ok=True)
@@ -315,8 +369,10 @@ def main():
     if has_claude:
         print("• \033[1mClaude Code\033[0m: Launch or restart a session ('claude') to see the real-time statusline.")
     if has_gemini:
-        print("• [1mGemini CLI[0m: Session/rate statusline hooks are fully enabled.")
-    print("• [1mVS Code Extension[0m: Reload VS Code — the AI status bar and sidebar panel will activate.")
+        print("• \033[1mGemini CLI\033[0m: Session/rate statusline hooks are fully enabled.")
+    if has_aider:
+        print("• \033[1mAider\033[0m: Analytics log and co-author attribution configured (~/.aider.conf.yml).")
+    print("• \033[1mVS Code Extension\033[0m: Reload VS Code — the AI status bar and sidebar panel will activate.")
     print("• \033[1mUnified report\033[0m: Run 'cognitive-report' to generate your corporate resource dashboard.")
     
     # Path warning for users

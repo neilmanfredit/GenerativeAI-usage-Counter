@@ -1,11 +1,11 @@
 # konsole-claude-counter
 
-A unified, lightweight usage and counter statusline engine for **Claude Code**, **Gemini CLI**, **ChatGPT**, **Codex**, and **GitHub Copilot**.
+A unified, lightweight usage and counter statusline engine for **Claude Code**, **Gemini CLI**, **Aider**, **ChatGPT**, **Codex**, and **GitHub Copilot**.
 
 This utility is completely **platform-agnostic** (compatible with Linux Debian/Arch, macOS, and Windows) and **session-agnostic** (automatically parsing active directories). It serves four distinct functions:
 1. **Live statusLine Mode (Claude Code):** Hooks directly into Claude Code's native `statusLine` command interface to show real-time context window usage, branch git changes, session cost, and 5h/7d rate-limits in your terminal.
 2. **Interactive Live Hooks (Gemini CLI):** Integrates with Gemini CLI's `SessionStart` and `AfterAgent` hook architecture. It outputs a beautiful 3-line real-time statusline directly to `stderr` for perfect inline rendering in the terminal (displaying the active folder, git branch status, colour-coded context usage, session cost, and rolling 24h/7d cumulative turn quotas) while passing a compliant JSON payload.
-4. **Standalone Executive Report:** A command-line dashboard (`cognitive-report`) that recursively aggregates logs across all five providers (**Claude Code**, **Gemini CLI**, **ChatGPT**, **Codex**, and **GitHub Copilot**) using standard log and extension folders to produce an executive cognitive allocation report.
+4. **Standalone Executive Report:** A command-line dashboard (`cognitive-report`) that recursively aggregates logs across all six providers (**Claude Code**, **Gemini CLI**, **Aider**, **ChatGPT**, **Codex**, and **GitHub Copilot**) using standard log and extension folders to produce an executive cognitive allocation report.
 
 ---
 
@@ -49,7 +49,7 @@ Copilot and ChatGPT/Codex log integrations are automatically traced and displaye
 The `vscode-extension/` directory contains a fully compiled TypeScript extension providing:
 
 - **Status Bar Item:** Live aggregated token count and estimated cost (`⚡ AI: $1.23`), refreshing every 60 seconds. Clicking it opens the dashboard.
-- **Sidebar Tree View:** Activity bar panel breaking down usage per provider (Claude Code, Gemini CLI, ChatGPT, Codex, GitHub Copilot) with per-provider cost and token counts.
+- **Sidebar Tree View:** Activity bar panel breaking down usage per provider (Claude Code, Gemini CLI, Aider, ChatGPT, Codex, GitHub Copilot) with per-provider cost and token counts.
 - **Webview Dashboard** (`AI Usage: Show Dashboard` command or `Ctrl+Shift+P → AI Usage`): Full interactive breakdown using the Navy `#0d1b3e` / Gold `#c8a82c` brand palette.
 
 ### Installation (VS Code Extension)
@@ -71,7 +71,7 @@ The extension reads the same log directories as the Python engine — no additio
 
 ## Features
 
-- **Unified Resource Tracking:** Parses and de-duplicates transaction turns for Claude Code (JSONL project logs), Gemini CLI (JSON/JSONL logs), ChatGPT JSON session history (`~/.openai/`), Codex JSON session history (`~/.codex/`), and GitHub Copilot telemetry logs.
+- **Unified Resource Tracking:** Parses and de-duplicates transaction turns for Claude Code (JSONL project logs), Gemini CLI (JSON/JSONL logs), Aider (`~/.aider/analytics.jsonl`), ChatGPT JSON session history (`~/.openai/`), Codex JSON session history (`~/.codex/`), and GitHub Copilot telemetry logs.
 - **Executive Cognitive Reports:** Detailed summary of active sessions, total token volumes (input, output, cache-write, cache-read), and estimated costs for each platform.
 - **Project Allocation Analysis:** Breakdowns of your resource consumption sorted by filesystem directory and AI tool.
 - **Interactive Terminal Statuslines (Claude & Gemini):**
@@ -87,6 +87,7 @@ The extension reads the same log directories as the Python engine — no additio
 - **Python 3.6+** (built-in libraries only — no external packages required)
 - **Claude Code** (v2.1.90 or later for the full JSON payload schema)
 - **Gemini CLI** (for Gemini session directories, tracking, and settings)
+- **Aider** (optional; `pip install aider-chat` — analytics logging is enabled automatically by the installer)
 
 ---
 
@@ -94,13 +95,16 @@ The extension reads the same log directories as the Python engine — no additio
 
 ### 1. Prerequisite Installations
 
-To ensure both CLI frameworks are installed globally, execute:
+To ensure the CLI tools are installed, execute:
 ```bash
 # Install Claude Code
 npm install -g @anthropic/code
 
 # Install Gemini CLI
 npm install -g @google/gemini-cli
+
+# Install Aider (optional)
+pip install aider-chat
 ```
 
 ### 2. Install the Tracker Statusline & Corporate Theme
@@ -120,6 +124,7 @@ python install.py
 *This installer automatically detects which tools are available and configures them natively:*
 - **For Claude Code:** Copies the `statusline.py` statistics engine into `~/.claude/` (along with an OS-appropriate command wrapper) and registers it securely inside `~/.claude/settings.json` after making a safety backup.
 - **For Gemini CLI:** Copies `statusline.py` into `~/.gemini/` and registers real-time `SessionStart` and `AfterAgent` status hooks inside `~/.gemini/settings.json` after making a safety backup.
+- **For Aider:** Creates `~/.aider/` if needed, backs up any existing `~/.aider.conf.yml`, then writes `analytics-log: ~/.aider/analytics.jsonl` and `attribute-co-authored-by: false` into it so that Aider records per-session token usage to a standard location.
 - **CLI Command Shortcut:** Places a convenient executable `cognitive-report` (or `cognitive-report.bat` on Windows) in `~/.local/bin/` so you can generate your corporate resource dashboard instantly from any directory.
 
 ---
@@ -132,6 +137,18 @@ Run the unified command from any directory:
 cognitive-report
 ```
 *Outputs an executive, board-ready corporate report summarizing cognitive allocation and estimated costs across all 5 AI providers with a project-by-project breakdown.*
+
+### Integration with Aider
+
+Aider writes per-session analytics to `~/.aider/analytics.jsonl` when `analytics-log` is set in `~/.aider.conf.yml`. The installer configures this automatically. Use Aider normally in any project:
+
+```bash
+aider --model claude-sonnet-4-5
+```
+
+Token volumes and estimated cost will appear automatically in `cognitive-report` and the VS Code dashboard alongside your other providers. Because Aider supports many underlying models, costs shown are estimated using claude-3-5-sonnet rates by default; the token counts are always accurate.
+
+---
 
 ### Integration with ChatGPT & Visual Studio Code (Copilot)
 
